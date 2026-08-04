@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0",
+  "deployment": {
+    "name": "hq-kvm-lab",
+    "environment_type": "kvm",
+    "admin_boundary_ref": "kvm-lab-host-1",
+    "profile": { "name": "lab-single-site", "version": "1.1.0", "custom": false },
+    "release_family": "23.1",
+    "fips_mode": false,
+    "tags": { "owner": "netops" }
+  },
+  "sites": [
+    {
+      "logical": "primary",
+      "failure_domain": "fd-a",
+      "physical": { "datacenter": "lab-dc", "host": "kvm-lab-host-1" }
+    }
+  ],
+  "networks": [
+    { "role": "MGMT", "site": "primary", "ownership": "create", "cidr": "10.30.0.0/24", "public": false, "gateway": "10.30.0.1" },
+    { "role": "CTRL", "site": "primary", "ownership": "create", "cidr": "10.30.1.0/24", "public": false, "gateway": "10.30.1.1" },
+    { "role": "WAN1", "site": "primary", "ownership": "create", "cidr": "10.30.2.0/24", "public": true, "gateway": "10.30.2.1" }
+  ],
+  "nodes": [
+    {
+      "id": "dir-primary-1",
+      "component_type": "director",
+      "app_role": "director",
+      "arbiter": false,
+      "cluster": { "id": "dir-cluster-1", "role": "standalone" },
+      "site": "primary",
+      "failure_domain": "fd-a",
+      "sizing": { "cpu": 16, "memory_gb": 32, "storage": [{ "name": "root", "gb": 200 }] },
+      "image_ref": {
+        "component_type": "director",
+        "release_family": "23.1",
+        "identifier": "versa-director-23.1.2.qcow2",
+        "format": "qcow2",
+        "version": "23.1.2",
+        "fips": false
+      },
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "vos_index": null, "role": "MGMT", "network": "MGMT@primary", "address_mode": "static", "static_ip": "10.30.0.11", "public": true, "publish_mechanism": "direct_ip" },
+        { "pos": 1, "name": "eth1", "vos_index": null, "role": "CTRL", "network": "CTRL@primary", "address_mode": "static", "static_ip": "10.30.1.11", "public": false }
+      ],
+      "dependency_order": 10
+    },
+    {
+      "id": "ana-primary-1",
+      "component_type": "analytics",
+      "app_role": "analytics",
+      "personality": "standalone",
+      "arbiter": false,
+      "cluster": { "id": "ana-cluster-1", "role": "standalone" },
+      "site": "primary",
+      "failure_domain": "fd-a",
+      "sizing": { "cpu": 16, "memory_gb": 32, "storage": [{ "name": "root", "gb": 400 }] },
+      "image_ref": {
+        "component_type": "analytics",
+        "release_family": "23.1",
+        "identifier": "versa-analytics-23.1.2.qcow2",
+        "format": "qcow2",
+        "version": "23.1.2",
+        "fips": false
+      },
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "vos_index": null, "role": "MGMT", "network": "MGMT@primary", "address_mode": "static", "static_ip": "10.30.0.12", "public": true, "publish_mechanism": "direct_ip" },
+        { "pos": 1, "name": "eth1", "vos_index": null, "role": "CTRL", "network": "CTRL@primary", "address_mode": "static", "static_ip": "10.30.1.12", "public": false }
+      ],
+      "dependency_order": 20
+    },
+    {
+      "id": "conc-primary-1",
+      "component_type": "concerto",
+      "app_role": "concerto",
+      "arbiter": false,
+      "cluster": { "id": "conc-cluster-1", "role": "standalone" },
+      "site": "primary",
+      "failure_domain": "fd-a",
+      "sizing": { "cpu": 8, "memory_gb": 32, "storage": [{ "name": "root", "gb": 256 }] },
+      "image_ref": {
+        "component_type": "concerto",
+        "release_family": "23.1",
+        "identifier": "concerto-13.1.1.qcow2",
+        "format": "qcow2",
+        "version": "13.1.1",
+        "fips": false
+      },
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "vos_index": null, "role": "MGMT", "network": "MGMT@primary", "address_mode": "static", "static_ip": "10.30.0.13", "public": true, "publish_mechanism": "direct_ip" },
+        { "pos": 1, "name": "eth1", "vos_index": null, "role": "CTRL", "network": "CTRL@primary", "address_mode": "static", "static_ip": "10.30.1.13", "public": false }
+      ],
+      "dependency_order": 30
+    },
+    {
+      "id": "vms-primary-1",
+      "component_type": "vms",
+      "app_role": "vms",
+      "arbiter": false,
+      "cluster": { "id": "vms-cluster-1", "role": "standalone" },
+      "site": "primary",
+      "failure_domain": "fd-a",
+      "sizing": { "cpu": 16, "memory_gb": 64, "storage": [{ "name": "root", "gb": 512 }] },
+      "image_ref": {
+        "component_type": "vms",
+        "release_family": "23.1",
+        "identifier": "versa-msgservice-5.2.2.qcow2",
+        "format": "qcow2",
+        "version": "5.2.2",
+        "fips": true
+      },
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "vos_index": null, "role": "MGMT", "network": "MGMT@primary", "address_mode": "static", "static_ip": "10.30.0.14", "public": false },
+        { "pos": 1, "name": "eth1", "vos_index": null, "role": "WAN1", "network": "WAN1@primary", "address_mode": "static", "static_ip": "10.30.2.11", "public": true, "publish_mechanism": "direct_ip" },
+        { "pos": 2, "name": "eth2", "vos_index": null, "role": "CTRL", "network": "CTRL@primary", "address_mode": "static", "static_ip": "10.30.1.14", "public": false }
+      ],
+      "dependency_order": 35
+    },
+    {
+      "id": "ctrl-primary-1",
+      "component_type": "controller",
+      "app_role": "controller",
+      "arbiter": false,
+      "cluster": { "id": "ctrl-cluster-1", "role": "standalone" },
+      "site": "primary",
+      "failure_domain": "fd-a",
+      "sizing": { "cpu": 16, "memory_gb": 32, "storage": [{ "name": "root", "gb": 80 }] },
+      "image_ref": {
+        "component_type": "controller",
+        "release_family": "23.1",
+        "identifier": "versa-flexvnf-23.1.2.qcow2",
+        "format": "qcow2",
+        "version": "23.1.2",
+        "fips": false
+      },
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "vos_index": null, "role": "MGMT", "network": "MGMT@primary", "address_mode": "static", "static_ip": "10.30.0.15", "public": false },
+        { "pos": 1, "name": "vni-0/0", "vos_index": "0/0", "role": "CTRL", "network": "CTRL@primary", "address_mode": "static", "static_ip": "10.30.1.15", "public": false },
+        { "pos": 2, "name": "vni-0/1", "vos_index": "0/1", "role": "WAN1", "network": "WAN1@primary", "address_mode": "static", "static_ip": "10.30.2.12", "public": true, "publish_mechanism": "direct_ip" }
+      ],
+      "dependency_order": 40
+    }
+  ],
+  "security_flows": [
+    {
+      "src_component": "internet",
+      "dst_component": "director",
+      "proto": "tcp",
+      "ports": "443",
+      "direction": "inbound",
+      "purpose": "GUI/REST",
+      "public": true,
+      "required": true
+    }
+  ],
+  "public_endpoints": [
+    { "node": "dir-primary-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" },
+    { "node": "ana-primary-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" },
+    { "node": "conc-primary-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" }
+  ],
+  "admin_access": {
+    "ssh_public_enabled": false,
+    "admin_cidrs": [],
+    "ansible_runner_cidrs": ["10.99.0.0/24"],
+    "primary_director": "dir-primary-1",
+    "ssh_username": "admin"
+  },
+  "capacity_requirements": [
+    { "network": "MGMT@primary", "min_free_addresses": 5, "min_prefix": 28 }
+  ]
+}

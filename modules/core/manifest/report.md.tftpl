@@ -1,0 +1,152 @@
+# Versa Headend Deployment Report — ${deployment.name}
+
+> Phase: **${phase}** · Generated: `${generated_at}`
+> Non-secret report — no passwords, keys, tokens, or provider credentials.
+
+---
+
+## 1. Summary
+
+| Field | Value |
+|---|---|
+| Deployment | ${deployment.name} |
+| Environment type | ${deployment.environment_type} |
+| Administrative boundary | ${deployment.admin_boundary_ref} |
+| Profile | ${deployment.profile.name} v${deployment.profile.version} |
+| Release family | ${deployment.release_family} |
+| FIPS mode | ${deployment.fips_mode} |
+| Custom profile | ${deployment.profile.custom} |
+
+%{ if custom_profile_warning != null ~}
+> **CUSTOM PROFILE.** ${custom_profile_warning}
+%{ endif ~}
+
+---
+
+## 2. Logical topology
+
+%{ for s in sites ~}
+- **Site `${s.logical}`** — failure domain `${s.failure_domain}`
+%{ endfor ~}
+
+| Component | Role | Personality | Site | Cluster / role |
+|---|---|---|---|---|
+%{ for c in component_summary ~}
+| ${c.component_type} | ${c.app_role} | ${c.analytics_personality} | ${c.site} | ${c.cluster_id} / ${c.cluster_role} |
+%{ endfor ~}
+
+**Anti-affinity check:** ${anti_affinity_status}
+
+---
+
+## 3. Logical → physical placement
+
+| Logical site | Failure domain | Region | Zone |
+|---|---|---|---|
+%{ for s in sites ~}
+| ${s.logical} | ${s.failure_domain} | ${try(s.physical.region, "-")} | ${try(s.physical.zone, "-")} |
+%{ endfor ~}
+
+---
+
+## 4. Node placement & interfaces
+
+%{ for n in nodes ~}
+### ${n.id} — ${n.component_type} (${n.app_role})
+- Site `${n.site}` / FD `${n.failure_domain}` · Cluster `${n.cluster.id}` role `${n.cluster.role}`
+- Sizing: ${n.sizing.cpu} vCPU / ${n.sizing.memory_gb} GB
+- Image: `${n.image_ref.identifier}` (${n.image_ref.format}, ${n.image_ref.version})
+
+| Pos | Interface | Role | Network | Address | Public |
+|---|---|---|---|---|---|
+%{ for i in n.interfaces ~}
+| ${i.pos} | ${i.name} | ${i.role} | ${i.network} | ${i.static_ip} | ${i.public} |
+%{ endfor ~}
+
+%{ endfor ~}
+
+---
+
+## 5. Networks
+
+| Role | Site | Ownership | CIDR / existing ref | Public |
+|---|---|---|---|---|
+%{ for net in networks ~}
+| ${net.role} | ${net.site} | **${net.ownership}** | ${try(net.cidr, try(net.existing_ref, "-"))} | ${net.public} |
+%{ endfor ~}
+
+---
+
+## 6. Public endpoints (review carefully)
+
+| Node | Public IP | Port |
+|---|---|---|
+%{ for pe in public_endpoints ~}
+| ${pe.node} | ${try(pe.public_ip, "(pending apply)")} | **${try(pe.port, 443)}/tcp** |
+%{ endfor ~}
+%{ if length(public_endpoints) == 0 ~}
+| _(none resolved yet)_ | | |
+%{ endif ~}
+
+**Public SSH (TCP/22):** ${admin_access.ssh_public_enabled ? "ENABLED" : "disabled (default)"}
+
+---
+
+## 7. Security flows
+
+| Source | Destination | Proto | Ports | Purpose | Public |
+|---|---|---|---|---|---|
+%{ for f in security_flows ~}
+| ${f.src_component} | ${f.dst_component} | ${f.proto} | ${f.ports} | ${try(f.purpose, "")} | ${try(f.public, false)} |
+%{ endfor ~}
+
+---
+
+## 8. Inter-site connectivity
+
+%{ if length(connectivity) == 0 ~}
+_None (single-site)._
+%{ else ~}
+| Type | Identifier | Owner |
+|---|---|---|
+%{ for c in connectivity ~}
+| ${c.type} | ${c.id} | **${c.owner}** |
+%{ endfor ~}
+%{ endif ~}
+
+---
+
+## 9. Ansible handoff
+
+| Field | Value |
+|---|---|
+| Access path | `${ansible_access.path}` |
+| Primary Director | ${ansible_access.primary_director} (${coalesce(ansible_access.primary_director_mgmt_address, "pending")}) |
+| SSH username | `admin` (password out-of-band — never in this report) |
+| Runner CIDRs | ${join(", ", ansible_access.runner_source_cidrs)} |
+
+---
+
+## 10. Ownership & destruction protection
+
+| Resource | Ownership | Protected |
+|---|---|---|
+%{ for r in managed_resources ~}
+| ${r.name} | ${r.ownership_mode} | ${r.prevent_destroy} |
+%{ endfor ~}
+
+---
+
+## 11. Advisory notices
+
+%{ if length(advisories) == 0 ~}
+_None._
+%{ else ~}
+%{ for a in advisories ~}
+- ${a}
+%{ endfor ~}
+%{ endif ~}
+
+---
+
+*Infrastructure only — Versa application config is Ansible's job.*

@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://versa-headend-iac/schemas/capabilities.json",
+  "title": "Provider capability descriptor",
+  "description": "Static per-provider declaration used by the core to reject infeasible requests before provisioning. The core adapts to capabilities, never to provider names (\u00a738).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "environment_type",
+    "image_formats",
+    "network",
+    "public",
+    "intersite",
+    "placement"
+  ],
+  "properties": {
+    "environment_type": {
+      "enum": [
+        "aws",
+        "kvm",
+        "proxmox",
+        "vsphere",
+        "azure",
+        "gcp",
+        "oci",
+        "nutanix",
+        "openshift"
+      ]
+    },
+    "image_formats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "ami",
+          "vhd",
+          "qcow2",
+          "ova",
+          "ovf",
+          "iso",
+          "image"
+        ]
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "can_create",
+        "can_add_children_to_existing",
+        "static_ip_assignment"
+      ],
+      "properties": {
+        "can_create": {
+          "type": "boolean"
+        },
+        "can_add_children_to_existing": {
+          "type": "boolean"
+        },
+        "static_ip_assignment": {
+          "type": "boolean"
+        }
+      }
+    },
+    "public": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "can_assign_public_ip",
+        "publish_mechanisms"
+      ],
+      "properties": {
+        "can_assign_public_ip": {
+          "type": "boolean"
+        },
+        "publish_mechanisms": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "direct_ip",
+              "one_to_one_nat",
+              "load_balancer",
+              "vip",
+              "provider_native"
+            ]
+          }
+        }
+      }
+    },
+    "intersite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "can_create",
+        "must_preexist",
+        "requires_external_platform"
+      ],
+      "properties": {
+        "can_create": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "must_preexist": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requires_external_platform": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anti_affinity",
+        "failure_domain_types"
+      ],
+      "properties": {
+        "anti_affinity": {
+          "type": "boolean"
+        },
+        "failure_domain_types": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "availability_zone",
+              "availability_domain",
+              "fault_domain",
+              "region",
+              "datacenter",
+              "cluster",
+              "host",
+              "power_domain"
+            ]
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_interfaces_per_instance": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

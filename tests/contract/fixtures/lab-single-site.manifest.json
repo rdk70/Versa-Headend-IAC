@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "deployment": {
+    "name": "hq-lab",
+    "environment_type": "aws",
+    "admin_boundary_ref": "111122223333",
+    "profile": { "name": "lab-single-site", "version": "1.1.0", "custom": false },
+    "release_family": "23.1",
+    "fips_mode": false,
+    "generated_at": "2026-07-17T00:00:00Z"
+  },
+  "ansible_access": {
+    "path": "runner -> primary_director -> other_components",
+    "primary_director": "dir-primary-1",
+    "primary_director_mgmt_address": "10.20.0.11",
+    "ssh_username": "admin",
+    "runner_source_cidrs": ["10.99.0.0/24"],
+    "components_reachable_only_via_primary_director": ["ana-primary-1", "ctrl-primary-1", "conc-primary-1", "vms-primary-1"],
+    "bastion_or_proxy": null
+  },
+  "nodes": [
+    {
+      "id": "dir-primary-1",
+      "component_type": "director",
+      "component_role": "director",
+      "analytics_personality": null,
+      "arbiter": false,
+      "cluster": { "id": "dir-cluster-1", "role": "standalone" },
+      "dependency_order": 10,
+      "hostname": "hq-lab-dir-primary-1",
+      "instance_id": "i-0dirlab001",
+      "site": "primary",
+      "failure_domain": "fd-a",
+      "physical": { "region": "us-east-1", "zone": "us-east-1a" },
+      "mgmt_address": "10.20.0.11",
+      "interfaces": [
+        { "name": "eth0", "role": "MGMT", "private_ip": "10.20.0.11", "public_ip": "52.1.2.3", "nat": null, "network_id": "subnet-0mgmt" },
+        { "name": "eth1", "role": "CTRL", "private_ip": "10.20.1.11", "public_ip": null, "nat": null, "network_id": "subnet-0ctrl" }
+      ],
+      "public_addresses": ["52.1.2.3"],
+      "image": {
+        "component_type": "director",
+        "release_family": "23.1",
+        "identifier": "ami-00000000000000001",
+        "format": "ami",
+        "version": "23.1.1",
+        "fips": false
+      },
+      "resource_profile": { "cpu": 16, "memory_gb": 32, "storage_gb": 200 },
+      "security_control_ids": ["sg-0dir"],
+      "ownership_mode": "create",
+      "ansible_groups": ["directors", "directors_primary", "site_primary"],
+      "ansible_host_vars": { "versa_role": "director", "cluster_role": "standalone" }
+    }
+  ],
+  "connectivity": [],
+  "public_endpoints": [
+    { "node": "dir-primary-1", "public_ip": "52.1.2.3", "port": 443 }
+  ],
+  "custom_profile_warning": null
+}

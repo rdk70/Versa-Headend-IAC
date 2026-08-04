@@ -1,0 +1,272 @@
+variable "profile" { type = any }
+variable "sizing" { type = any }
+variable "capabilities" { type = any }
+variable "environment_type" { type = string }
+variable "release_family" { type = string }
+variable "fips_mode" { type = bool }
+variable "site_mapping" { type = map(any) }
+variable "networks" { type = map(any) }
+variable "images" { type = map(any) }
+variable "public_exposure" { type = any }
+variable "ansible_runner_cidrs" { type = list(string) }
+
+locals {
+  # Expand component counts for rule checks
+  expanded = flatten([
+    for c in var.profile.components : [
+      for i in range(c.count) : c
+    ]
+  ])
+
+  directors = [
+    for c in local.expanded : c
+    if contains(["director", "director_arbiter"], c.component_type)
+  ]
+  director_members = [
+    for c in local.directors : c
+    if c.component_type == "director"
+  ]
+  director_arbiters = [
+    for c in local.directors : c
+    if c.component_type == "director_arbiter"
+  ]
+
+  concertos = [
+    for c in local.expanded : c
+    if contains(["concerto", "concerto_arbiter"], c.component_type)
+  ]
+  concerto_primary = [
+    for c in local.concertos : c
+    if try(c.cluster_role, "") == "primary"
+  ]
+  concerto_secondary = [
+    for c in local.concertos : c
+    if try(c.cluster_role, "") == "secondary"
+  ]
+  concerto_arbiters = [
+    for c in local.concertos : c
+    if c.component_type == "concerto_arbiter" || try(c.cluster_role, "") == "arbiter"
+  ]
+
+  analytics_nodes = [
+    for c in local.expanded : c
+    if c.component_type == "analytics"
+  ]
+
+  vms_nodes = [
+    for c in local.expanded : c
+    if c.component_type == "vms"
+  ]
+
+  # BR-03: analytics per site by personality
+  analytics_by_site = {
+    for site in distinct([for a in local.analytics_nodes : a.site]) :
+    site => {
+      analytics = length([
+        for a in local.analytics_nodes : a
+        if a.site == site && contains(["analytics", "standalone"], try(a.analytics_personality, "standalone"))
+      ])
+      # standalone counts as analytics personality for lab; search/log_forwarder separate
+      search = length([
+        for a in local.analytics_nodes : a
+        if a.site == site && try(a.analytics_personality, "") == "search"
+      ])
+      log_forwarder = length([
+        for a in local.analytics_nodes : a
+        if a.site == site && try(a.analytics_personality, "") == "log_forwarder"
+      ])
+    }
+  }
+
+  analytics_sites = length(keys(local.analytics_by_site))
+
+  required_sites = [
+    for s in var.profile.sites : s.logical
+    if s.required
+  ]
+
+  missing_sites = [
+    for s in local.required_sites : s
+    if !contains(keys(var.site_mapping), s)
+  ]
+
+  ssh_public  = try(var.public_exposure.ssh.public_enabled, false)
+  admin_cidrs = try(var.public_exposure.ssh.admin_cidrs, [])
+
+  # BR-05 FIPS naming (Director/Analytics/Concerto only)
+  fips_checked_types = ["director", "director_arbiter", "analytics", "concerto", "concerto_arbiter"]
+  fips_image_violations = [
+    for t in local.fips_checked_types :
+    t
+    if contains(keys(var.images), t) && (
+      (var.fips_mode && !can(regex("(?i)fips", try(var.images[t].identifier, ""))) && try(var.images[t].fips, false) != true)
+      || (!var.fips_mode && (can(regex("(?i)fips", try(var.images[t].identifier, ""))) || try(var.images[t].fips, false) == true))
+    )
+  ]
+
+  # BR-01
+  br01_ok = (
+    var.release_family == "22.1"
+    ? length(local.director_members) <= 2 && length(local.director_arbiters) == 0
+    : length(local.director_members) <= 4 && length(local.director_arbiters) <= 1
+  )
+
+  # BR-02
+  br02_ok = (
+    length(local.concertos) <= 9
+    && length(local.concerto_primary) <= 4
+    && length(local.concerto_secondary) <= 4
+    && length(local.concerto_arbiters) <= 1
+  )
+
+  # BR-03
+  br03_per_site_ok = alltrue([
+    for site, counts in local.analytics_by_site :
+    counts.analytics <= 4 && counts.search <= 2 && counts.log_forwarder <= 8
+  ])
+  br03_sites_ok = local.analytics_sites <= 2
+
+  # BR-12 VMS
+  vms_count = length(local.vms_nodes)
+  br12_ok   = local.vms_count == 0 || local.vms_count == 1 || local.vms_count >= 3
+
+  # BR-09
+  br09_ok = !local.ssh_public || (
+    length(local.admin_cidrs) > 0 && !contains(local.admin_cidrs, "0.0.0.0/0")
+  )
+
+  # BR-10 image format vs capabilities
+  image_formats_ok = alltrue([
+    for k, img in var.images :
+    contains(var.capabilities.image_formats, img.format)
+  ])
+
+  # Provider restriction on profile
+  provider_ok = (
+    length(try(var.profile.provider_restrictions, [])) == 0
+    || contains(var.profile.provider_restrictions, var.environment_type)
+  )
+
+  # Release applicability
+  release_ok = contains(var.profile.release_applicability, var.release_family)
+
+  # Profile version match when catalog profile
+  version_ok = try(var.profile.version, null) == null || true
+
+  # Create-network requires can_create
+  create_nets = [
+    for k, n in var.networks : k
+    if try(n.ownership, "") == "create"
+  ]
+  create_ok = length(local.create_nets) == 0 || var.capabilities.network.can_create
+
+  # Missing images for declared components
+  needed_image_types = distinct([for c in local.expanded : c.component_type])
+  missing_images = [
+    for t in local.needed_image_types : t
+    if !contains(keys(var.images), t)
+  ]
+
+  # CIDR present for create
+  create_without_cidr = [
+    for k, n in var.networks : k
+    if try(n.ownership, "") == "create" && try(n.cidr, null) == null
+  ]
+
+  use_existing_without_ref = [
+    for k, n in var.networks : k
+    if try(n.ownership, "") == "use_existing" && try(n.existing_ref, null) == null
+  ]
+
+  advisories = compact(concat(
+    [
+      for k, img in var.images :
+      try(img.checksum, null) == null ? "AR-04: image '${k}' missing checksum/metadata" : null
+    ],
+    try(var.profile.custom, false) ? ["AR-03: custom profile — not a Versa-validated design"] : [],
+  ))
+}
+
+resource "terraform_data" "blocking_rules" {
+  input = {
+    br01 = local.br01_ok
+    br02 = local.br02_ok
+    br03 = local.br03_per_site_ok && local.br03_sites_ok
+    br05 = length(local.fips_image_violations) == 0
+    br06 = length(local.missing_sites) == 0
+    br09 = local.br09_ok
+    br10 = local.image_formats_ok && local.provider_ok
+    br12 = local.br12_ok
+  }
+
+  lifecycle {
+    precondition {
+      condition     = local.br01_ok
+      error_message = "BR-01: Director count exceeds release maximum (22.1 ≤2; 23.1 ≤4 members + ≤1 arbiter)."
+    }
+    precondition {
+      condition     = local.br02_ok
+      error_message = "BR-02: Concerto cluster exceeds ≤9 (≤4 primary + ≤4 secondary + ≤1 arbiter)."
+    }
+    precondition {
+      condition     = local.br03_per_site_ok && local.br03_sites_ok
+      error_message = "BR-03: Analytics exceeds ≤4 analytics + ≤2 search + ≤8 log-forwarders per site, or >2 sites."
+    }
+    precondition {
+      condition     = length(local.fips_image_violations) == 0
+      error_message = "BR-05: FIPS naming mismatch for Director/Analytics/Concerto images: ${join(", ", local.fips_image_violations)}."
+    }
+    precondition {
+      condition     = length(local.missing_sites) == 0
+      error_message = "BR-06: Missing site_mapping for required logical sites: ${join(", ", local.missing_sites)}."
+    }
+    precondition {
+      condition     = local.br09_ok
+      error_message = "BR-09: Public SSH requires explicit admin_cidrs and forbids 0.0.0.0/0."
+    }
+    precondition {
+      condition     = local.image_formats_ok
+      error_message = "BR-10: One or more image formats are not supported by provider capabilities."
+    }
+    precondition {
+      condition     = local.provider_ok
+      error_message = "BR-10: Profile provider_restrictions exclude environment_type=${var.environment_type}."
+    }
+    precondition {
+      condition     = local.release_ok
+      error_message = "Profile release_applicability does not include release_family=${var.release_family}."
+    }
+    precondition {
+      condition     = local.br12_ok
+      error_message = "BR-12: VMS node count must be 1 (lab) or ≥3 (HA); got ${local.vms_count}."
+    }
+    precondition {
+      condition     = local.create_ok
+      error_message = "BR-10: Provider cannot create networks but create ownership was requested."
+    }
+    precondition {
+      condition     = length(local.missing_images) == 0
+      error_message = "Missing images for component types: ${join(", ", local.missing_images)}."
+    }
+    precondition {
+      condition     = length(local.create_without_cidr) == 0
+      error_message = "Create networks missing cidr: ${join(", ", local.create_without_cidr)}."
+    }
+    precondition {
+      condition     = length(local.use_existing_without_ref) == 0
+      error_message = "use_existing networks missing existing_ref: ${join(", ", local.use_existing_without_ref)}."
+    }
+    precondition {
+      condition     = length(var.ansible_runner_cidrs) > 0
+      error_message = "ansible_runner_cidrs must be non-empty (Ansible access path)."
+    }
+  }
+}
+
+output "profile" {
+  value = var.profile
+}
+
+output "advisories" {
+  value = local.advisories
+}

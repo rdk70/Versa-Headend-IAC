@@ -1,0 +1,38 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.6.0",
+  "resource_changes": [
+    {
+      "address": "module.example.aws_instance.dir",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "dir",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "ami": "ami-example",
+          "instance_type": "m5.xlarge",
+          "tags": { "Name": "hq-dir-1" }
+        },
+        "after_unknown": {},
+        "before": null
+      }
+    },
+    {
+      "address": "module.example.aws_eip.dir",
+      "mode": "managed",
+      "type": "aws_eip",
+      "name": "dir",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "domain": "vpc"
+        },
+        "after_unknown": {},
+        "before": null
+      }
+    }
+  ]
+}

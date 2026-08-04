@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps
+        run: pip install jsonschema pyyaml
+      - name: Schema + fixtures
+        run: bash ci/pipelines/schema.sh
+
+  policy-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Conftest
+        run: |
+          curl -sL "https://github.com/open-policy-agent/conftest/releases/download/v0.56.0/conftest_0.56.0_Linux_x86_64.tar.gz" \
+            | tar xz
+          sudo mv conftest /usr/local/bin/
+      - name: Accept clean plan
+        run: conftest test -p ci/policy ci/policy/testdata/plan_ok.json
+      - name: Reject LB plan
+        run: |
+          if conftest test -p ci/policy ci/policy/testdata/plan_deny_lb.json; then
+            echo "expected deny" >&2
+            exit 1
+          fi
+
+  fmt-validate:
+    runs-on: ubuntu-latest
+    # Provider init downloads plugins; keep optional until lockfiles are committed.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: "1.8.0"
+      - name: fmt + validate roots
+        run: bash ci/pipelines/fmt-validate.sh

@@ -1,0 +1,42 @@
+# --- OpenTofu / Terraform ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+# NOTE: .terraform.lock.hcl is intentionally NOT ignored — commit it (pinned dependency lock).
+
+# --- Plan files (may contain sensitive data) ---
+*.tfplan
+*.plan
+
+# --- Variable files (may hold account IDs / environment specifics; secrets must never be here) ---
+*.tfvars
+*.tfvars.json
+!examples/**/*.tfvars
+!examples/**/*.tfvars.json
+
+# --- Generated Ansible handoff (addresses; regenerate from state) ---
+/out/
+manifest.json
+inventory.ini
+inventory.yaml
+report.md
+
+# --- Python (tooling) ---
+__pycache__/
+*.pyc
+.venv/
+
+# --- OS / editor ---
+.DS_Store
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,25 @@
+{
+  "environment_type": "proxmox",
+  "image_formats": ["qcow2", "iso", "image"],
+  "network": {
+    "can_create": true,
+    "can_add_children_to_existing": false,
+    "static_ip_assignment": true
+  },
+  "public": {
+    "can_assign_public_ip": true,
+    "publish_mechanisms": ["direct_ip"]
+  },
+  "intersite": {
+    "can_create": [],
+    "must_preexist": ["dci", "wan_underlay"],
+    "requires_external_platform": []
+  },
+  "placement": {
+    "anti_affinity": false,
+    "failure_domain_types": ["host", "cluster", "datacenter"]
+  },
+  "limits": {
+    "max_interfaces_per_instance": 8
+  }
+}

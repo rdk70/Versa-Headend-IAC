@@ -1,0 +1,82 @@
+name: lab-single-site
+version: "1.1.0"
+description: >
+  Non-HA lab footprint (≤250 CPE): one Director, one Analytics (standalone),
+  one Controller, one Concerto, one VMS. Single logical site `primary`.
+custom: false
+release_applicability:
+  - "22.1"
+  - "23.1"
+provider_restrictions: []
+fips_capable: true
+sites:
+  - logical: primary
+    failure_domain: fd-a
+    required: true
+components:
+  - component_type: director
+    app_role: director
+    count: 1
+    site: primary
+    cluster_id: dir-cluster-1
+    cluster_role: standalone
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: analytics
+    app_role: analytics
+    count: 1
+    site: primary
+    cluster_id: ana-cluster-1
+    cluster_role: standalone
+    analytics_personality: standalone
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: controller
+    app_role: controller
+    count: 1
+    site: primary
+    cluster_id: ctrl-cluster-1
+    cluster_role: standalone
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: concerto
+    app_role: concerto
+    count: 1
+    site: primary
+    cluster_id: conc-cluster-1
+    cluster_role: standalone
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: vms
+    app_role: vms
+    count: 1
+    site: primary
+    cluster_id: vms-cluster-1
+    cluster_role: standalone
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+networks:
+  - role: MGMT
+    site: primary
+    public: false
+  - role: CTRL
+    site: primary
+    public: false
+  - role: WAN1
+    site: primary
+    public: true
+public_endpoints:
+  - component_type: director
+    port: 443
+    publish_mechanism: direct_ip
+  - component_type: analytics
+    port: 443
+    publish_mechanism: direct_ip
+  - component_type: concerto
+    port: 443
+    publish_mechanism: direct_ip
+  - component_type: vms
+    port: 443
+    publish_mechanism: direct_ip
+overrides_allowed: []
+availability_notes: Single-site lab; no HA / arbiter / dual-site connectivity. VMS is 1 node (lab); HA requires ≥3 (DR-15).

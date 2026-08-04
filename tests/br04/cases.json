@@ -1,0 +1,88 @@
+[
+  {
+    "id": "controller-valid",
+    "expect_ok": true,
+    "node": {
+      "id": "ctrl-primary-1",
+      "component_type": "controller",
+      "app_role": "controller",
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "role": "MGMT" },
+        { "pos": 1, "name": "vni-0/0", "role": "CTRL" },
+        { "pos": 2, "name": "vni-0/1", "role": "WAN1" }
+      ]
+    }
+  },
+  {
+    "id": "controller-swapped-wan-on-vni00",
+    "expect_ok": false,
+    "node": {
+      "id": "ctrl-bad-1",
+      "component_type": "controller",
+      "app_role": "controller",
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "role": "MGMT" },
+        { "pos": 1, "name": "vni-0/0", "role": "WAN1" },
+        { "pos": 2, "name": "vni-0/1", "role": "CTRL" }
+      ]
+    }
+  },
+  {
+    "id": "hub-four-if-valid",
+    "expect_ok": true,
+    "node": {
+      "id": "hub-primary-1",
+      "component_type": "hub_controller",
+      "app_role": "hub_controller",
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "role": "MGMT" },
+        { "pos": 1, "name": "vni-0/0", "role": "WAN1" },
+        { "pos": 2, "name": "vni-0/1", "role": "WAN2" },
+        { "pos": 3, "name": "vni-0/2", "role": "LAN1" }
+      ]
+    }
+  },
+  {
+    "id": "hub-vni02-with-lan1-at-vni01",
+    "expect_ok": false,
+    "node": {
+      "id": "hub-bad-1",
+      "component_type": "hub_controller",
+      "app_role": "hub_controller",
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "role": "MGMT" },
+        { "pos": 1, "name": "vni-0/0", "role": "WAN1" },
+        { "pos": 2, "name": "vni-0/1", "role": "LAN1" },
+        { "pos": 3, "name": "vni-0/2", "role": "LAN1" }
+      ]
+    }
+  },
+  {
+    "id": "service-vnf-valid",
+    "expect_ok": true,
+    "node": {
+      "id": "svnf-1",
+      "component_type": "service_vnf",
+      "app_role": "service_vnf",
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "role": "MGMT" },
+        { "pos": 1, "name": "vni-0/0", "role": "CTRL" },
+        { "pos": 2, "name": "vni-0/1", "role": "WAN1" }
+      ]
+    }
+  },
+  {
+    "id": "service-vnf-with-lan",
+    "expect_ok": false,
+    "node": {
+      "id": "svnf-bad-1",
+      "component_type": "service_vnf",
+      "app_role": "service_vnf",
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "role": "MGMT" },
+        { "pos": 1, "name": "vni-0/0", "role": "CTRL" },
+        { "pos": 2, "name": "vni-0/1", "role": "LAN1" }
+      ]
+    }
+  }
+]

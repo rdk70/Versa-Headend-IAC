@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://versa-headend-iac/schemas/profile.json",
+  "title": "Versa headend deployment profile",
+  "description": "Provider-neutral logical topology. Deeper cross-record rules (Director/Concerto/Analytics counts, FIPS naming, failure-domain independence) are enforced by the core validation layer (BR-01..BR-12); see Phase 3 architecture doc.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "version",
+    "release_applicability",
+    "fips_capable",
+    "sites",
+    "components",
+    "networks"
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "custom": {
+      "type": "boolean",
+      "default": false,
+      "$comment": "Custom profiles must set true and carry acknowledgment at input time (\u00a716)."
+    },
+    "release_applicability": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "22.1",
+          "23.1"
+        ]
+      }
+    },
+    "provider_restrictions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "aws",
+          "kvm",
+          "proxmox",
+          "vsphere",
+          "azure",
+          "gcp",
+          "oci",
+          "nutanix",
+          "openshift"
+        ]
+      },
+      "$comment": "Empty = all providers."
+    },
+    "fips_capable": {
+      "type": "boolean"
+    },
+    "sites": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "logical",
+          "failure_domain",
+          "required"
+        ],
+        "properties": {
+          "logical": {
+            "type": "string"
+          },
+          "failure_domain": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component_type",
+          "count",
+          "site"
+        ],
+        "properties": {
+          "component_type": {
+            "enum": [
+              "director",
+              "director_arbiter",
+              "concerto",
+              "concerto_arbiter",
+              "analytics",
+              "service_vnf",
+              "controller",
+              "hub_controller",
+              "vms"
+            ]
+          },
+          "app_role": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "site": {
+            "type": "string"
+          },
+          "cluster_id": {
+            "type": "string"
+          },
+          "cluster_role": {
+            "enum": [
+              "primary",
+              "secondary",
+              "arbiter",
+              "member",
+              "standalone"
+            ]
+          },
+          "analytics_personality": {
+            "enum": [
+              "analytics",
+              "search",
+              "log_forwarder",
+              "aggregator",
+              "standalone"
+            ]
+          },
+          "hub_interface_layout": {
+            "enum": [
+              "three_if",
+              "four_if"
+            ]
+          },
+          "sizing_ref": {
+            "type": "string"
+          },
+          "storage_ref": {
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {
+            "$comment": "Hub interface layout only applies to hub_controller.",
+            "if": {
+              "properties": {
+                "component_type": {
+                  "const": "hub_controller"
+                }
+              }
+            },
+            "then": {},
+            "else": {
+              "not": {
+                "required": [
+                  "hub_interface_layout"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "networks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "site"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "MGMT",
+              "CTRL",
+              "REPL",
+              "WAN1",
+              "WAN2",
+              "LAN1",
+              "LAN2",
+              "DMZ"
+            ]
+          },
+          "site": {
+            "type": "string"
+          },
+          "public": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    "public_endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component_type",
+          "port",
+          "publish_mechanism"
+        ],
+        "properties": {
+          "component_type": {
+            "enum": [
+              "director",
+              "director_arbiter",
+              "concerto",
+              "concerto_arbiter",
+              "analytics",
+              "service_vnf",
+              "controller",
+              "hub_controller",
+              "vms"
+            ]
+          },
+          "port": {
+            "const": 443
+          },
+          "publish_mechanism": {
+            "enum": [
+              "direct_ip"
+            ]
+          }
+        }
+      }
+    },
+    "overrides_allowed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "availability_notes": {
+      "type": "string"
+    }
+  }
+}

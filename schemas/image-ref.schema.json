@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://versa-headend-iac/schemas/image-ref.json",
+  "title": "Image reference (image-prep -> IaC)",
+  "description": "Emitted by the sibling image-preparation repo and consumed by the IaC. The IaC never downloads or converts images during plan/apply (\u00a726/\u00a727).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "component_type",
+    "release_family",
+    "identifier",
+    "format",
+    "version",
+    "fips"
+  ],
+  "properties": {
+    "component_type": {
+      "enum": [
+        "director",
+        "director_arbiter",
+        "concerto",
+        "concerto_arbiter",
+        "analytics",
+        "service_vnf",
+        "controller",
+        "hub_controller",
+        "vms"
+      ]
+    },
+    "release_family": {
+      "enum": [
+        "22.1",
+        "23.1"
+      ]
+    },
+    "identifier": {
+      "type": "string"
+    },
+    "format": {
+      "enum": [
+        "ami",
+        "vhd",
+        "qcow2",
+        "ova",
+        "ovf",
+        "iso",
+        "image"
+      ]
+    },
+    "version": {
+      "type": "string"
+    },
+    "build": {
+      "type": "string"
+    },
+    "checksum": {
+      "type": "string"
+    },
+    "fips": {
+      "type": "boolean"
+    },
+    "provenance": {
+      "type": "string"
+    },
+    "provider_location": {
+      "type": "string"
+    }
+  }
+}

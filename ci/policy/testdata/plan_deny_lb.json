@@ -1,0 +1,21 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.6.0",
+  "resource_changes": [
+    {
+      "address": "module.example.aws_lb.forbidden",
+      "mode": "managed",
+      "type": "aws_lb",
+      "name": "forbidden",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "load_balancer_type": "application"
+        },
+        "after_unknown": {},
+        "before": null
+      }
+    }
+  ]
+}

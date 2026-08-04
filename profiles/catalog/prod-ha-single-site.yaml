@@ -1,0 +1,111 @@
+name: prod-ha-single-site
+version: "1.0.0"
+description: >
+  Single-site HA footprint (≤250 CPE sizing): Director pair, Analytics
+  (analytics+search), Controller pair, Concerto pair, VMS quorum (3).
+  Application clustering remains Ansible. Infra only.
+custom: false
+release_applicability:
+  - "22.1"
+  - "23.1"
+provider_restrictions: []
+fips_capable: true
+sites:
+  - logical: primary
+    failure_domain: fd-a
+    required: true
+components:
+  - component_type: director
+    app_role: director
+    count: 1
+    site: primary
+    cluster_id: dir-cluster-1
+    cluster_role: primary
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: director
+    app_role: director
+    count: 1
+    site: primary
+    cluster_id: dir-cluster-1
+    cluster_role: secondary
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: analytics
+    app_role: analytics
+    count: 1
+    site: primary
+    cluster_id: ana-cluster-1
+    cluster_role: member
+    analytics_personality: analytics
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: analytics
+    app_role: analytics
+    count: 1
+    site: primary
+    cluster_id: ana-cluster-1
+    cluster_role: member
+    analytics_personality: search
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: controller
+    app_role: controller
+    count: 2
+    site: primary
+    cluster_id: ctrl-cluster-1
+    cluster_role: member
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: concerto
+    app_role: concerto
+    count: 1
+    site: primary
+    cluster_id: conc-cluster-1
+    cluster_role: primary
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: concerto
+    app_role: concerto
+    count: 1
+    site: primary
+    cluster_id: conc-cluster-1
+    cluster_role: secondary
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: vms
+    app_role: vms
+    count: 3
+    site: primary
+    cluster_id: vms-cluster-1
+    cluster_role: member
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+networks:
+  - role: MGMT
+    site: primary
+    public: false
+  - role: CTRL
+    site: primary
+    public: false
+  - role: WAN1
+    site: primary
+    public: true
+public_endpoints:
+  - component_type: director
+    port: 443
+    publish_mechanism: direct_ip
+  - component_type: analytics
+    port: 443
+    publish_mechanism: direct_ip
+  - component_type: concerto
+    port: 443
+    publish_mechanism: direct_ip
+  - component_type: vms
+    port: 443
+    publish_mechanism: direct_ip
+overrides_allowed: []
+availability_notes: >
+  Single logical site; place redundant nodes in distinct AZs/hosts via
+  site_mapping / provider anti-affinity. VMS count=3 (DR-15). Dual-site
+  profiles are a later catalog entry.

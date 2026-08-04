@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "nodes": [
+    {
+      "id": "dir-primary-1",
+      "instance_id": "i-0dirlab001",
+      "hostname": "hq-lab-dir-primary-1",
+      "mgmt_address": "10.20.0.11",
+      "placement": { "region": "us-east-1", "zone": "us-east-1a" },
+      "interfaces": [
+        { "name": "eth0", "role": "MGMT", "private_ip": "10.20.0.11", "public_ip": "52.1.2.3", "network_id": "subnet-0mgmt" },
+        { "name": "eth1", "role": "CTRL", "private_ip": "10.20.1.11", "public_ip": null, "network_id": "subnet-0ctrl" }
+      ],
+      "security_control_ids": ["sg-0dir"]
+    },
+    {
+      "id": "ana-primary-1",
+      "instance_id": "i-0analab001",
+      "hostname": "hq-lab-ana-primary-1",
+      "mgmt_address": "10.20.0.12",
+      "placement": { "region": "us-east-1", "zone": "us-east-1a" },
+      "interfaces": [
+        { "name": "eth0", "role": "MGMT", "private_ip": "10.20.0.12", "public_ip": "52.1.2.4", "network_id": "subnet-0mgmt" },
+        { "name": "eth1", "role": "CTRL", "private_ip": "10.20.1.12", "public_ip": null, "network_id": "subnet-0ctrl" }
+      ],
+      "security_control_ids": ["sg-0ana"]
+    },
+    {
+      "id": "ctrl-primary-1",
+      "instance_id": "i-0ctrllab001",
+      "hostname": "hq-lab-ctrl-primary-1",
+      "mgmt_address": "10.20.0.15",
+      "placement": { "region": "us-east-1", "zone": "us-east-1a" },
+      "interfaces": [
+        { "name": "eth0", "role": "MGMT", "private_ip": "10.20.0.15", "public_ip": null, "network_id": "subnet-0mgmt" },
+        { "name": "vni-0/0", "role": "CTRL", "private_ip": "10.20.1.15", "public_ip": null, "network_id": "subnet-0ctrl" },
+        { "name": "vni-0/1", "role": "WAN1", "private_ip": "10.20.2.12", "public_ip": null, "network_id": "subnet-0wan1" }
+      ],
+      "security_control_ids": ["sg-0ctrl"]
+    },
+    {
+      "id": "conc-primary-1",
+      "instance_id": "i-0conclab001",
+      "hostname": "hq-lab-conc-primary-1",
+      "mgmt_address": "10.20.0.13",
+      "placement": { "region": "us-east-1", "zone": "us-east-1a" },
+      "interfaces": [
+        { "name": "eth0", "role": "MGMT", "private_ip": "10.20.0.13", "public_ip": "52.1.2.5", "network_id": "subnet-0mgmt" },
+        { "name": "eth1", "role": "CTRL", "private_ip": "10.20.1.13", "public_ip": null, "network_id": "subnet-0ctrl" }
+      ],
+      "security_control_ids": ["sg-0conc"]
+    },
+    {
+      "id": "vms-primary-1",
+      "instance_id": "i-0vmslab001",
+      "hostname": "hq-lab-vms-primary-1",
+      "mgmt_address": "10.20.0.14",
+      "placement": { "region": "us-east-1", "zone": "us-east-1a" },
+      "interfaces": [
+        { "name": "eth0", "role": "MGMT", "private_ip": "10.20.0.14", "public_ip": null, "network_id": "subnet-0mgmt" },
+        { "name": "eth1", "role": "WAN1", "private_ip": "10.20.2.11", "public_ip": "52.1.2.6", "network_id": "subnet-0wan1" },
+        { "name": "eth2", "role": "CTRL", "private_ip": "10.20.1.14", "public_ip": null, "network_id": "subnet-0ctrl" }
+      ],
+      "security_control_ids": ["sg-0vms"]
+    }
+  ],
+  "networks": [
+    { "role": "MGMT", "network_id": "subnet-0mgmt", "route_table_id": "rtb-0pub", "ownership": "create" },
+    { "role": "CTRL", "network_id": "subnet-0ctrl", "route_table_id": "rtb-0priv", "ownership": "create" },
+    { "role": "WAN1", "network_id": "subnet-0wan1", "route_table_id": "rtb-0pub", "ownership": "create" }
+  ],
+  "connectivity": [],
+  "public_endpoints": [
+    { "node": "dir-primary-1", "public_ip": "52.1.2.3", "port": 443 },
+    { "node": "ana-primary-1", "public_ip": "52.1.2.4", "port": 443 },
+    { "node": "conc-primary-1", "public_ip": "52.1.2.5", "port": 443 }
+  ]
+}

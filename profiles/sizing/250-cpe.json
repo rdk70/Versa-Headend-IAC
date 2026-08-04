@@ -1,0 +1,48 @@
+{
+  "id": "250-cpe",
+  "description": "Placeholder S-02 ≤250 CPE lab tier. Adjust after portal/SE confirmation.",
+  "components": {
+    "director": {
+      "cpu": 16,
+      "memory_gb": 32,
+      "storage": [{ "name": "root", "gb": 200 }],
+      "aws_instance_type": "c5.4xlarge"
+    },
+    "analytics": {
+      "cpu": 16,
+      "memory_gb": 32,
+      "storage": [{ "name": "root", "gb": 400 }],
+      "aws_instance_type": "c5.4xlarge"
+    },
+    "controller": {
+      "cpu": 16,
+      "memory_gb": 32,
+      "storage": [{ "name": "root", "gb": 80 }],
+      "aws_instance_type": "c5n.4xlarge"
+    },
+    "concerto": {
+      "cpu": 8,
+      "memory_gb": 32,
+      "storage": [{ "name": "root", "gb": 256 }],
+      "aws_instance_type": "c5.2xlarge"
+    },
+    "hub_controller": {
+      "cpu": 16,
+      "memory_gb": 32,
+      "storage": [{ "name": "root", "gb": 80 }],
+      "aws_instance_type": "c5n.4xlarge"
+    },
+    "service_vnf": {
+      "cpu": 8,
+      "memory_gb": 16,
+      "storage": [{ "name": "root", "gb": 80 }],
+      "aws_instance_type": "c5.2xlarge"
+    },
+    "vms": {
+      "cpu": 16,
+      "memory_gb": 64,
+      "storage": [{ "name": "root", "gb": 512 }],
+      "aws_instance_type": "c5.4xlarge"
+    }
+  }
+}

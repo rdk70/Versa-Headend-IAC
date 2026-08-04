@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://versa-headend-iac/schemas/provisioned.json",
+  "title": "Provisioned resource facts (provider -> manifest)",
+  "description": "Actual resource identifiers/addresses emitted by a provider layer; consumed only by modules/core/manifest to assemble the Ansible handoff.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "nodes"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "instance_id",
+          "hostname",
+          "mgmt_address",
+          "interfaces"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "instance_id": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "mgmt_address": {
+            "type": "string",
+            "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+          },
+          "placement": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "region": {
+                "type": "string"
+              },
+              "zone": {
+                "type": "string"
+              },
+              "datacenter": {
+                "type": "string"
+              },
+              "cluster": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "storage_domain": {
+                "type": "string"
+              },
+              "network_location": {
+                "type": "string"
+              }
+            }
+          },
+          "interfaces": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "role",
+                "private_ip",
+                "network_id"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "MGMT",
+                    "CTRL",
+                    "REPL",
+                    "WAN1",
+                    "WAN2",
+                    "LAN1",
+                    "LAN2",
+                    "DMZ"
+                  ]
+                },
+                "private_ip": {
+                  "type": "string",
+                  "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+                },
+                "public_ip": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+                    }
+                  ]
+                },
+                "nat": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "network_id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "security_control_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "networks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "network_id",
+          "ownership"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "MGMT",
+              "CTRL",
+              "REPL",
+              "WAN1",
+              "WAN2",
+              "LAN1",
+              "LAN2",
+              "DMZ"
+            ]
+          },
+          "network_id": {
+            "type": "string"
+          },
+          "subnet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "route_table_id": {
+            "type": "string"
+          },
+          "ownership": {
+            "enum": [
+              "create",
+              "use_existing",
+              "import"
+            ]
+          }
+        }
+      }
+    },
+    "connectivity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "id",
+          "owner"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "this_deployment",
+              "pre_existing",
+              "external_platform"
+            ]
+          }
+        }
+      }
+    },
+    "public_endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node",
+          "public_ip",
+          "port"
+        ],
+        "properties": {
+          "node": {
+            "type": "string"
+          },
+          "public_ip": {
+            "type": "string",
+            "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+          },
+          "port": {
+            "const": 443
+          }
+        }
+      }
+    }
+  }
+}

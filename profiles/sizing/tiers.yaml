@@ -1,0 +1,187 @@
+# S-02 sizing tiers — CORRECTED & CONSOLIDATED (supersedes both the old
+# profiles/sizing/*.json per-tier files AND the previous partial tiers.yaml).
+#
+# Source: https://docs.versa-networks.com/.../Hardware_and_Software_Requirements_for_Headend
+#         (page last modified 2026-07-02; fetched 2026-07-21)
+#
+# Sourcing rule applied per component:
+#   - director / director_arbiter: cpu+instance from the "Versa Director Hardware Requirements
+#     for Releases 23.1.1 and Later" table (release-specific; also the ONLY table with arbiter
+#     numbers). Storage bumped to 512GB per that same table (23.1 Gluster-clustered Director
+#     needs more disk than the older 200GB figure quoted in the generic AWS table).
+#   - analytics: cpu/instance/storage from the AWS Requirements table, analytics-type node
+#     (the larger of the two node types — search-type nodes need roughly half the storage;
+#     see note per tier).
+#   - controller / hub_controller: cpu/instance/storage from the AWS Requirements table.
+#     Hub-Controller = Controller's base + 8 dedicated control-plane cores (Versa's own rule);
+#     no AWS instance of that exact vCPU count exists in all cases — flagged per tier.
+#   - concerto / concerto_arbiter: Versa gives NO AWS-instance-specific guidance for Concerto —
+#     bare-metal cores/RAM from the Bare-Metal Hardware Requirements table; instance type is
+#     OUR nearest real-SKU match (flagged as such), not a Versa recommendation.
+#   - service_vnf / vms: Versa's headend sizing guide does not size these components at all.
+#     Values are UNCHANGED PLACEHOLDERS from the prior file, corrected only for internal
+#     cpu/memory/instance-type consistency. Treat as assumptions, not sourced facts.
+#
+# 250 and 500 CPE are genuinely identical in Versa's AWS-specific table for Director/Analytics/
+# Controller — this is not a copy-paste shortcut, it's what the source says.
+
+"250-cpe":
+  description: "Lab / up to 250 CPE, 50 tenants"
+  components:
+    director:
+      cpu: 16
+      memory_gb: 32
+      storage: [{ name: root, gb: 512 }]
+      aws_instance_type: c5.4xlarge
+      notes: >
+        AWS table: c5.4xlarge (16cpu/32GB), 200GB. Storage raised to 512GB per the
+        23.1.1+ Director cluster table (Gluster/Swarm overhead). On 22.1 (non-clustered)
+        200GB remains sufficient if you want a tighter allocation.
+    director_arbiter:
+      cpu: 8
+      memory_gb: 16
+      storage: [{ name: root, gb: 512 }]
+      aws_instance_type: c5.2xlarge
+      notes: "23.1.1+ table: arbiter is flat 8cpu/16GB/512GB across ALL tiers 250-3500 CPE."
+    analytics:
+      cpu: 8
+      memory_gb: 16
+      storage: [{ name: root, gb: 1024 }]
+      aws_instance_type: c5.2xlarge
+      notes: >
+        AWS table: 4-node cluster, c5.2xlarge (8cpu/16GB). This entry = analytics-type node
+        (>=1024GB). Search-type nodes in the same cluster need only >=512GB — same instance type.
+    controller:
+      cpu: 8
+      memory_gb: 16
+      storage: [{ name: root, gb: 120 }]
+      aws_instance_type: c5.2xlarge
+      notes: "CORRECTED from c5n.4xlarge — Versa's AWS table uses c5.2xlarge through 500 CPE; c5n.4xlarge starts at 1000 CPE."
+    hub_controller:
+      cpu: 16
+      memory_gb: 16
+      storage: [{ name: root, gb: 120 }]
+      aws_instance_type: c5.4xlarge
+      notes: >
+        Controller base (8cpu) + Versa's required 8 dedicated control-plane cores = 16cpu.
+        No exact 16cpu/16GB AWS SKU exists; c5.4xlarge (16cpu/32GB) is the nearest real
+        instance with enough cores. Memory headroom beyond Controller's base is not
+        specified by Versa — treat as approximate pending confirmation.
+    concerto:
+      cpu: 8
+      memory_gb: 32
+      storage: [{ name: root, gb: 512 }]
+      aws_instance_type: m5.2xlarge
+      notes: >
+        No AWS-instance guidance from Versa for Concerto — bare-metal table gives
+        8 cores/32GB/512GB for this tier. m5.2xlarge (8cpu/32GB) is OUR nearest real
+        match (c5.2xlarge is 8cpu/16GB — wrong memory; c5.4xlarge is 16cpu — wrong cpu).
+    concerto_arbiter:
+      cpu: 8
+      memory_gb: 16
+      storage: [{ name: root, gb: 512 }]
+      aws_instance_type: c5.2xlarge
+      notes: "Bare-metal table: flat 8cpu/16GB/512GB for 250/500/1000 CPE tiers."
+    service_vnf:
+      cpu: 8
+      memory_gb: 16
+      storage: [{ name: root, gb: 80 }]
+      aws_instance_type: c5.2xlarge
+      notes: "UNSOURCED — Versa's headend sizing guide does not size Service VNF. Placeholder, internally consistent (c5.2xlarge really is 8cpu/16GB)."
+    vms:
+      cpu: 16
+      memory_gb: 64
+      storage: [{ name: root, gb: 512 }]
+      aws_instance_type: m5.4xlarge
+      notes: "UNSOURCED — no VMS hardware table in this doc. Corrected instance type only (m5.4xlarge=16cpu/64GB matches the stated cpu/mem; the old c5.4xlarge is 16cpu/32GB, inconsistent with mem_gb:64)."
+
+"500-cpe":
+  description: "Up to 500 CPE, 100 tenants"
+  components:
+    director:       { cpu: 16, memory_gb: 32, storage: [{name: root, gb: 512}], aws_instance_type: c5.4xlarge,
+                      notes: "Identical to 250-cpe in Versa's AWS table." }
+    director_arbiter: { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 512}], aws_instance_type: c5.2xlarge }
+    analytics:      { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 1024}], aws_instance_type: c5.2xlarge,
+                      notes: "Identical to 250-cpe in Versa's AWS table." }
+    controller:     { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 120}], aws_instance_type: c5.2xlarge,
+                      notes: "CORRECTED from c5n.4xlarge — see 250-cpe note." }
+    hub_controller: { cpu: 16, memory_gb: 16, storage: [{name: root, gb: 120}], aws_instance_type: c5.4xlarge }
+    concerto:       { cpu: 8, memory_gb: 32, storage: [{name: root, gb: 512}], aws_instance_type: m5.2xlarge }
+    concerto_arbiter: { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 512}], aws_instance_type: c5.2xlarge }
+    service_vnf:    { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 80}], aws_instance_type: c5.2xlarge, notes: "UNSOURCED placeholder." }
+    vms:            { cpu: 16, memory_gb: 64, storage: [{name: root, gb: 512}], aws_instance_type: m5.4xlarge, notes: "UNSOURCED placeholder." }
+
+"1000-cpe":
+  description: "Up to 1000 CPE, 200 tenants"
+  components:
+    director:
+      cpu: 16
+      memory_gb: 32
+      storage: [{ name: root, gb: 512 }]
+      aws_instance_type: c5.4xlarge
+      notes: "AWS table unchanged from 250/500 (c5.4xlarge). 23.1.1+ table allows an optional 48-64GB bare-metal variant; keeping the AWS-instance-accurate 32GB as canonical."
+    director_arbiter: { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 512}], aws_instance_type: c5.2xlarge }
+    analytics:
+      cpu: 16
+      memory_gb: 32
+      storage: [{ name: root, gb: 1024 }]
+      aws_instance_type: c5.4xlarge
+      notes: "AWS table bumps to c5.4xlarge (16cpu/32GB) at this tier. Search-type node storage now also >=1024GB (no longer smaller than analytics-type)."
+    controller:
+      cpu: 16
+      memory_gb: 42
+      storage: [{ name: root, gb: 120 }]
+      aws_instance_type: c5n.4xlarge
+      notes: "AWS table: c5n.4xlarge starts at this tier. Real c5n.4xlarge spec is 16cpu/42GB (not 32GB — c5n family has a richer RAM:vCPU ratio than c5)."
+    hub_controller:
+      cpu: 24
+      memory_gb: 42
+      storage: [{ name: root, gb: 120 }]
+      aws_instance_type: null
+      notes: >
+        OPEN ISSUE: Controller base (16cpu) + 8 control-plane cores = 24cpu. No AWS instance
+        family offers exactly 24 vCPU near this memory point. Nearest real options: c5n.9xlarge
+        (36cpu/96GB, oversized) or splitting control-plane onto a second NIC/instance is not
+        supported by our single-VM-per-node model. Needs a decision before Hub-Controller
+        profiles are generated at this tier and above.
+    concerto:       { cpu: 8, memory_gb: 32, storage: [{name: root, gb: 512}], aws_instance_type: m5.2xlarge,
+                      notes: "Bare-metal table: still 8cpu/32GB/512GB at this tier (same as 250-500)." }
+    concerto_arbiter: { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 512}], aws_instance_type: c5.2xlarge }
+    service_vnf:    { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 80}], aws_instance_type: c5.2xlarge, notes: "UNSOURCED placeholder." }
+    vms:            { cpu: 16, memory_gb: 64, storage: [{name: root, gb: 512}], aws_instance_type: m5.4xlarge, notes: "UNSOURCED placeholder." }
+
+"2500-cpe":
+  description: "Up to 2500 CPE, 500 tenants — this tier's Analytics count (4A+2S) is DR-16's per-site maximum."
+  components:
+    director:
+      cpu: 24
+      memory_gb: 64
+      storage: [{ name: root, gb: 512 }]
+      aws_instance_type: null
+      notes: >
+        TENSION: the 23.1.1+ Director table specifies 24cpu/64GB at this tier, but the generic
+        AWS table still lists c5.4xlarge (16cpu/32GB) unchanged for 2500 CPE. No exact-24cpu AWS
+        SKU exists (c5.9xlarge=36cpu/72GB is the nearest real match, oversized). Recommend either
+        (a) accept c5.4xlarge as a pragmatic under-spec pending Versa SE confirmation, or
+        (b) use c5.9xlarge and accept the extra headroom. Left unset pending your call.
+    director_arbiter: { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 512}], aws_instance_type: c5.2xlarge }
+    analytics:
+      cpu: 16
+      memory_gb: 32
+      storage: [{ name: root, gb: 2048 }]
+      aws_instance_type: c5.4xlarge
+      notes: "AWS table: 6-node cluster (4 analytics-type >=2048GB + 2 search-type >=1024GB), c5.4xlarge."
+    controller:     { cpu: 16, memory_gb: 42, storage: [{name: root, gb: 120}], aws_instance_type: c5n.4xlarge,
+                      notes: "Same instance as 1000-cpe; profile uses MORE of them (2 non-HA / 4 HA), not a bigger node." }
+    hub_controller:
+      cpu: 24
+      memory_gb: 42
+      storage: [{ name: root, gb: 120 }]
+      aws_instance_type: null
+      notes: "Same open SKU issue as 1000-cpe hub_controller."
+    concerto:       { cpu: 16, memory_gb: 32, storage: [{name: root, gb: 512}], aws_instance_type: c5.4xlarge,
+                      notes: "Bare-metal table bumps to 16cpu/32GB at this tier — c5.4xlarge is now a clean real match." }
+    concerto_arbiter: { cpu: 12, memory_gb: 32, storage: [{name: root, gb: 512}], aws_instance_type: c5.4xlarge,
+                        notes: "Bare-metal: 12cpu/32GB. No exact 12cpu AWS SKU; c5.4xlarge (16cpu/32GB) is nearest real match, memory exact." }
+    service_vnf:    { cpu: 8, memory_gb: 16, storage: [{name: root, gb: 80}], aws_instance_type: c5.2xlarge, notes: "UNSOURCED placeholder." }
+    vms:            { cpu: 16, memory_gb: 64, storage: [{name: root, gb: 512}], aws_instance_type: m5.4xlarge, notes: "UNSOURCED placeholder." }

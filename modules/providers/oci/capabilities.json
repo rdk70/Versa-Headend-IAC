@@ -1,0 +1,25 @@
+{
+  "environment_type": "oci",
+  "image_formats": ["image"],
+  "network": {
+    "can_create": true,
+    "can_add_children_to_existing": true,
+    "static_ip_assignment": true
+  },
+  "public": {
+    "can_assign_public_ip": true,
+    "publish_mechanisms": ["direct_ip"]
+  },
+  "intersite": {
+    "can_create": ["remote_peering", "drg", "site_to_site_vpn"],
+    "must_preexist": ["fast_connect"],
+    "requires_external_platform": []
+  },
+  "placement": {
+    "anti_affinity": true,
+    "failure_domain_types": ["availability_domain", "fault_domain", "region"]
+  },
+  "limits": {
+    "max_interfaces_per_instance": 24
+  }
+}

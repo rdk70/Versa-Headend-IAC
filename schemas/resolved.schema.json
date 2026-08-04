@@ -1,0 +1,609 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://versa-headend-iac/schemas/resolved.json",
+  "title": "Resolved deployment intent (core -> provider)",
+  "description": "Provider-neutral, fully validated intent emitted by modules/core after static validation and logical->physical resolution. Consumed by exactly one provider layer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "deployment",
+    "sites",
+    "networks",
+    "nodes",
+    "admin_access"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "environment_type",
+        "admin_boundary_ref",
+        "profile",
+        "release_family",
+        "fips_mode"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "environment_type": {
+          "enum": [
+            "aws",
+            "kvm",
+            "proxmox",
+            "vsphere",
+            "azure",
+            "gcp",
+            "oci",
+            "nutanix",
+            "openshift"
+          ]
+        },
+        "admin_boundary_ref": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version",
+            "custom"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "custom": {
+              "type": "boolean"
+            }
+          }
+        },
+        "release_family": {
+          "enum": [
+            "22.1",
+            "23.1"
+          ]
+        },
+        "fips_mode": {
+          "type": "boolean"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "logical",
+          "failure_domain",
+          "physical"
+        ],
+        "properties": {
+          "logical": {
+            "type": "string"
+          },
+          "failure_domain": {
+            "type": "string"
+          },
+          "physical": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "region": {
+                "type": "string"
+              },
+              "zone": {
+                "type": "string"
+              },
+              "datacenter": {
+                "type": "string"
+              },
+              "cluster": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "storage_domain": {
+                "type": "string"
+              },
+              "network_location": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "networks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "site",
+          "ownership",
+          "public"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "MGMT",
+              "CTRL",
+              "REPL",
+              "WAN1",
+              "WAN2",
+              "LAN1",
+              "LAN2",
+              "DMZ"
+            ]
+          },
+          "site": {
+            "type": "string"
+          },
+          "ownership": {
+            "enum": [
+              "create",
+              "use_existing",
+              "import"
+            ]
+          },
+          "cidr": {
+            "type": "string",
+            "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)/(3[0-2]|[12]?\\d)$"
+          },
+          "existing_ref": {
+            "type": "string"
+          },
+          "public": {
+            "type": "boolean"
+          },
+          "gateway": {
+            "type": "string",
+            "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "component_type",
+          "app_role",
+          "site",
+          "failure_domain",
+          "sizing",
+          "image_ref",
+          "interfaces",
+          "dependency_order"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "component_type": {
+            "enum": [
+              "director",
+              "director_arbiter",
+              "concerto",
+              "concerto_arbiter",
+              "analytics",
+              "service_vnf",
+              "controller",
+              "hub_controller",
+              "vms"
+            ]
+          },
+          "app_role": {
+            "type": "string"
+          },
+          "personality": {
+            "enum": [
+              "analytics",
+              "search",
+              "log_forwarder",
+              "aggregator",
+              "standalone"
+            ]
+          },
+          "arbiter": {
+            "type": "boolean"
+          },
+          "cluster": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "role"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "role": {
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "arbiter",
+                  "member",
+                  "standalone"
+                ]
+              }
+            }
+          },
+          "site": {
+            "type": "string"
+          },
+          "failure_domain": {
+            "type": "string"
+          },
+          "sizing": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cpu",
+              "memory_gb"
+            ],
+            "properties": {
+              "cpu": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "memory_gb": {
+                "type": "number",
+                "minimum": 1
+              },
+              "storage": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "gb"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "gb": {
+                      "type": "number",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "image_ref": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "component_type",
+              "release_family",
+              "identifier",
+              "format",
+              "version",
+              "fips"
+            ],
+            "properties": {
+              "component_type": {
+                "enum": [
+                  "director",
+                  "director_arbiter",
+                  "concerto",
+                  "concerto_arbiter",
+                  "analytics",
+                  "service_vnf",
+                  "controller",
+                  "hub_controller",
+                  "vms"
+                ]
+              },
+              "release_family": {
+                "enum": [
+                  "22.1",
+                  "23.1"
+                ]
+              },
+              "identifier": {
+                "type": "string"
+              },
+              "format": {
+                "enum": [
+                  "ami",
+                  "vhd",
+                  "qcow2",
+                  "ova",
+                  "ovf",
+                  "iso",
+                  "image"
+                ]
+              },
+              "version": {
+                "type": "string"
+              },
+              "build": {
+                "type": "string"
+              },
+              "checksum": {
+                "type": "string"
+              },
+              "fips": {
+                "type": "boolean"
+              },
+              "provenance": {
+                "type": "string"
+              },
+              "provider_location": {
+                "type": "string"
+              }
+            }
+          },
+          "interfaces": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pos",
+                "name",
+                "role",
+                "network",
+                "address_mode",
+                "public"
+              ],
+              "properties": {
+                "pos": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "name": {
+                  "type": "string"
+                },
+                "vos_index": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "role": {
+                  "enum": [
+                    "MGMT",
+                    "CTRL",
+                    "REPL",
+                    "WAN1",
+                    "WAN2",
+                    "LAN1",
+                    "LAN2",
+                    "DMZ"
+                  ]
+                },
+                "network": {
+                  "type": "string",
+                  "$comment": "Reference key ROLE@site."
+                },
+                "address_mode": {
+                  "enum": [
+                    "dhcp",
+                    "static",
+                    "provider"
+                  ]
+                },
+                "static_ip": {
+                  "type": "string",
+                  "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+                },
+                "public": {
+                  "type": "boolean"
+                },
+                "publish_mechanism": {
+                  "enum": [
+                    "direct_ip"
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "address_mode": {
+                        "const": "static"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "static_ip"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "dependency_order": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "security_flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "src_component",
+          "dst_component",
+          "proto",
+          "ports",
+          "direction",
+          "required"
+        ],
+        "properties": {
+          "src_component": {
+            "type": "string"
+          },
+          "src_net": {
+            "type": "string"
+          },
+          "dst_component": {
+            "type": "string"
+          },
+          "dst_net": {
+            "type": "string"
+          },
+          "proto": {
+            "type": "string"
+          },
+          "ports": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "inbound",
+              "outbound",
+              "bidirectional"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "public": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "public_endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node",
+          "interface",
+          "port",
+          "mechanism"
+        ],
+        "properties": {
+          "node": {
+            "type": "string"
+          },
+          "interface": {
+            "type": "string"
+          },
+          "port": {
+            "const": 443
+          },
+          "mechanism": {
+            "enum": [
+              "direct_ip"
+            ]
+          }
+        }
+      }
+    },
+    "admin_access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ssh_public_enabled",
+        "ansible_runner_cidrs",
+        "primary_director",
+        "ssh_username"
+      ],
+      "properties": {
+        "ssh_public_enabled": {
+          "type": "boolean"
+        },
+        "admin_cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)/(3[0-2]|[12]?\\d)$"
+          }
+        },
+        "ansible_runner_cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)/(3[0-2]|[12]?\\d)$"
+          }
+        },
+        "primary_director": {
+          "type": "string"
+        },
+        "ssh_username": {
+          "type": "string",
+          "$comment": "Ratified value is 'admin' (DR-8). Password is never present."
+        }
+      }
+    },
+    "capacity_requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network": {
+            "type": "string"
+          },
+          "min_free_addresses": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "min_prefix": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 32
+          },
+          "public_ip_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "security_group_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_interfaces_any_node": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "deployment": {
+    "name": "hq-pve-lab",
+    "environment_type": "proxmox",
+    "admin_boundary_ref": "pve-lab-cluster",
+    "profile": { "name": "lab-single-site", "version": "1.1.0", "custom": false },
+    "release_family": "23.1",
+    "fips_mode": false,
+    "tags": { "owner": "netops" }
+  },
+  "sites": [
+    {
+      "logical": "primary",
+      "failure_domain": "fd-a",
+      "physical": { "datacenter": "pve-dc", "cluster": "pve-lab-cluster", "host": "pve" }
+    }
+  ],
+  "networks": [
+    { "role": "MGMT", "site": "primary", "ownership": "use_existing", "existing_ref": "vmbr0", "cidr": "10.40.0.0/24", "public": false, "gateway": "10.40.0.1" },
+    { "role": "CTRL", "site": "primary", "ownership": "create", "existing_ref": "vmbr1", "cidr": "10.40.1.0/24", "public": false, "gateway": "10.40.1.1" },
+    { "role": "WAN1", "site": "primary", "ownership": "create", "existing_ref": "vmbr2", "cidr": "10.40.2.0/24", "public": true, "gateway": "10.40.2.1" }
+  ],
+  "nodes": [
+    {
+      "id": "dir-primary-1",
+      "component_type": "director",
+      "app_role": "director",
+      "arbiter": false,
+      "cluster": { "id": "dir-cluster-1", "role": "standalone" },
+      "site": "primary",
+      "failure_domain": "fd-a",
+      "sizing": { "cpu": 16, "memory_gb": 32, "storage": [{ "name": "root", "gb": 200 }] },
+      "image_ref": {
+        "component_type": "director",
+        "release_family": "23.1",
+        "identifier": "local:import/versa-director-23.1.2.qcow2",
+        "format": "qcow2",
+        "version": "23.1.2",
+        "fips": false
+      },
+      "interfaces": [
+        { "pos": 0, "name": "eth0", "vos_index": null, "role": "MGMT", "network": "MGMT@primary", "address_mode": "static", "static_ip": "10.40.0.11", "public": true, "publish_mechanism": "direct_ip" },
+        { "pos": 1, "name": "eth1", "vos_index": null, "role": "CTRL", "network": "CTRL@primary", "address_mode": "static", "static_ip": "10.40.1.11", "public": false }
+      ],
+      "dependency_order": 10
+    }
+  ],
+  "admin_access": {
+    "ssh_public_enabled": false,
+    "ansible_runner_cidrs": ["10.99.0.0/24"],
+    "primary_director": "dir-primary-1",
+    "ssh_username": "admin"
+  }
+}

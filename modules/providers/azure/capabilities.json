@@ -1,0 +1,25 @@
+{
+  "environment_type": "azure",
+  "image_formats": ["vhd"],
+  "network": {
+    "can_create": true,
+    "can_add_children_to_existing": true,
+    "static_ip_assignment": true
+  },
+  "public": {
+    "can_assign_public_ip": true,
+    "publish_mechanisms": ["direct_ip"]
+  },
+  "intersite": {
+    "can_create": ["vnet_peering", "vpn_gateway", "virtual_wan"],
+    "must_preexist": ["express_route"],
+    "requires_external_platform": []
+  },
+  "placement": {
+    "anti_affinity": true,
+    "failure_domain_types": ["availability_zone", "region"]
+  },
+  "limits": {
+    "max_interfaces_per_instance": 8
+  }
+}
