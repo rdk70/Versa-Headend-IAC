@@ -134,7 +134,7 @@ locals {
         arbiter         = contains(["director_arbiter", "concerto_arbiter"], c.component_type) || try(c.cluster_role, "") == "arbiter"
         sizing_ref      = try(c.sizing_ref, "250-cpe")
         hub_layout      = try(c.hub_interface_layout, "three_if")
-        index = i + 1
+        index           = i + 1
         # Explicit ranks keep their role (dir-pri-1, dir-arb-1).
         # Repeated members take a rank from position (ctrl-sec-1, svnf-sec-1).
         # VMS peers that share a personality stay pri and increment (vms-worker-pri-1, vms-worker-pri-2).
