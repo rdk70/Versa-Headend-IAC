@@ -13,7 +13,8 @@
   ],
   "properties": {
     "schema_version": {
-      "type": "string"
+      "type": "string",
+      "description": "1.1 adds networks[], and interfaces[].pos and interfaces[].mac_address. 1.0 manifests remain valid."
     },
     "deployment": {
       "type": "object",
@@ -69,7 +70,6 @@
         },
         "release_family": {
           "enum": [
-            "22.1",
             "23.1"
           ]
         },
@@ -163,6 +163,7 @@
               "service_vnf",
               "controller",
               "hub_controller",
+              "sase_gateway",
               "vms"
             ]
           },
@@ -185,6 +186,19 @@
               }
             ]
           },
+          "vms_personality": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "control",
+                  "worker"
+                ]
+              }
+            ]
+          },
           "arbiter": {
             "type": "boolean"
           },
@@ -203,6 +217,9 @@
                 "enum": [
                   "primary",
                   "secondary",
+                  "tertiary",
+                  "quaternary",
+                  "quinary",
                   "arbiter",
                   "member",
                   "standalone"
@@ -271,6 +288,10 @@
                 "network_id"
               ],
               "properties": {
+                "pos": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "name": {
                   "type": "string"
                 },
@@ -289,6 +310,12 @@
                 "private_ip": {
                   "type": "string",
                   "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+                },
+                "mac_address": {
+                  "anyOf": [
+                    { "type": "null" },
+                    { "type": "string" }
+                  ]
                 },
                 "public_ip": {
                   "anyOf": [
@@ -346,14 +373,14 @@
                   "service_vnf",
                   "controller",
                   "hub_controller",
+                  "sase_gateway",
                   "vms"
                 ]
               },
               "release_family": {
-                "enum": [
-                  "22.1",
-                  "23.1"
-                ]
+              "enum": [
+                "23.1"
+              ]
               },
               "identifier": {
                 "type": "string"
@@ -425,6 +452,45 @@
           },
           "ansible_host_vars": {
             "type": "object"
+          }
+        }
+      }
+    },
+    "networks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "site", "ownership", "public"],
+        "properties": {
+          "role": {
+            "enum": ["MGMT", "CTRL", "REPL", "WAN1", "WAN2", "LAN1", "LAN2", "DMZ"]
+          },
+          "site": { "type": "string" },
+          "ownership": {
+            "enum": ["create", "use_existing", "import"]
+          },
+          "public": { "type": "boolean" },
+          "cidr": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          },
+          "prefix_length": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "integer", "minimum": 0, "maximum": 32 }
+            ]
+          },
+          "gateway": {
+            "anyOf": [
+              { "type": "null" },
+              {
+                "type": "string",
+                "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+              }
+            ]
           }
         }
       }

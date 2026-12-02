@@ -23,6 +23,15 @@ INTERFACE_LAYOUTS = {
         {"pos": 1, "name": "vni-0/0", "role": "CTRL"},
         {"pos": 2, "name": "vni-0/1", "role": "WAN1"},
     ],
+    "sase_gateway": [
+        {"pos": 0, "name": "eth0", "role": "MGMT"},
+        {"pos": 1, "name": "vni-0/0", "role": "WAN1"},
+        {"pos": 3, "name": "vni-0/1", "role": "LAN1"},
+    ],
+    "vms": [
+        {"pos": 0, "name": "eth0", "role": "MGMT"},
+        {"pos": 1, "name": "eth1", "role": "CTRL"},
+    ],
 }
 
 LAN_ROLES = frozenset({"LAN1", "LAN2"})
@@ -35,6 +44,10 @@ def expected_layout(node: dict) -> list[dict]:
         return INTERFACE_LAYOUTS["controller"]
     if ctype == "service_vnf":
         return INTERFACE_LAYOUTS["service_vnf"]
+    if ctype == "sase_gateway" or app_role == "sase_gateway":
+        return INTERFACE_LAYOUTS["sase_gateway"]
+    if ctype == "vms" or app_role == "vms":
+        return INTERFACE_LAYOUTS["vms"]
     if ctype == "hub_controller":
         ifaces = node.get("interfaces") or []
         if len(ifaces) == 4:
@@ -53,10 +66,11 @@ def br04_violations(node: dict) -> list[str]:
 
     for exp in expected:
         pos = exp["pos"]
-        if len(ifaces) <= pos:
+        matches = [i for i in ifaces if i.get("pos") == pos]
+        if len(matches) != 1:
             violations.append(f"pos {pos} on {nid}")
             continue
-        iface = ifaces[pos]
+        iface = matches[0]
         if iface.get("role") != exp["role"] or iface.get("name") != exp["name"]:
             violations.append(f"pos {pos} on {nid}")
 

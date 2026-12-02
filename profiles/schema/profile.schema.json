@@ -34,7 +34,6 @@
       "minItems": 1,
       "items": {
         "enum": [
-          "22.1",
           "23.1"
         ]
       }
@@ -104,6 +103,7 @@
               "service_vnf",
               "controller",
               "hub_controller",
+              "sase_gateway",
               "vms"
             ]
           },
@@ -124,6 +124,9 @@
             "enum": [
               "primary",
               "secondary",
+              "tertiary",
+              "quaternary",
+              "quinary",
               "arbiter",
               "member",
               "standalone"
@@ -136,6 +139,12 @@
               "log_forwarder",
               "aggregator",
               "standalone"
+            ]
+          },
+          "vms_personality": {
+            "enum": [
+              "control",
+              "worker"
             ]
           },
           "hub_interface_layout": {
@@ -166,6 +175,24 @@
               "not": {
                 "required": [
                   "hub_interface_layout"
+                ]
+              }
+            }
+          },
+          {
+            "$comment": "VMS personality is control or worker, and only on vms.",
+            "if": {
+              "properties": {
+                "component_type": {
+                  "const": "vms"
+                }
+              }
+            },
+            "then": {},
+            "else": {
+              "not": {
+                "required": [
+                  "vms_personality"
                 ]
               }
             }
@@ -227,6 +254,7 @@
               "service_vnf",
               "controller",
               "hub_controller",
+              "sase_gateway",
               "vms"
             ]
           },

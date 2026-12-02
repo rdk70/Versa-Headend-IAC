@@ -1,12 +1,13 @@
 name: prod-ha-single-site
-version: "1.0.0"
+version: "1.1.0"
 description: >
-  Single-site HA footprint (≤250 CPE sizing): Director pair, Analytics
-  (analytics+search), Controller pair, Concerto pair, VMS quorum (3).
-  Application clustering remains Ansible. Infra only.
+  Single-site HA footprint (≤250 CPE sizing): Director trio (primary,
+  secondary, arbiter), Analytics (analytics + search), Controller pair,
+  Concerto trio (primary, secondary, arbiter), Service VNF pair, VMS
+  (1 control + 2 workers), and one SASE Gateway. Application clustering
+  remains Ansible. Infra only.
 custom: false
 release_applicability:
-  - "22.1"
   - "23.1"
 provider_restrictions: []
 fips_capable: true
@@ -29,6 +30,14 @@ components:
     site: primary
     cluster_id: dir-cluster-1
     cluster_role: secondary
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: director_arbiter
+    app_role: director
+    count: 1
+    site: primary
+    cluster_id: dir-cluster-1
+    cluster_role: arbiter
     sizing_ref: 250-cpe
     storage_ref: 250-cpe
   - component_type: analytics
@@ -73,12 +82,46 @@ components:
     cluster_role: secondary
     sizing_ref: 250-cpe
     storage_ref: 250-cpe
+  - component_type: concerto_arbiter
+    app_role: concerto
+    count: 1
+    site: primary
+    cluster_id: conc-cluster-1
+    cluster_role: arbiter
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: service_vnf
+    app_role: service_vnf
+    count: 2
+    site: primary
+    cluster_id: svnf-pair-1
+    cluster_role: member
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
   - component_type: vms
     app_role: vms
-    count: 3
+    count: 1
     site: primary
     cluster_id: vms-cluster-1
     cluster_role: member
+    vms_personality: control
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: vms
+    app_role: vms
+    count: 2
+    site: primary
+    cluster_id: vms-cluster-1
+    cluster_role: member
+    vms_personality: worker
+    sizing_ref: 250-cpe
+    storage_ref: 250-cpe
+  - component_type: sase_gateway
+    app_role: sase_gateway
+    count: 1
+    site: primary
+    cluster_id: sase-gw-1
+    cluster_role: standalone
     sizing_ref: 250-cpe
     storage_ref: 250-cpe
 networks:
@@ -91,8 +134,14 @@ networks:
   - role: WAN1
     site: primary
     public: true
+  - role: LAN1
+    site: primary
+    public: false
 public_endpoints:
   - component_type: director
+    port: 443
+    publish_mechanism: direct_ip
+  - component_type: director_arbiter
     port: 443
     publish_mechanism: direct_ip
   - component_type: analytics
@@ -101,11 +150,13 @@ public_endpoints:
   - component_type: concerto
     port: 443
     publish_mechanism: direct_ip
-  - component_type: vms
+  - component_type: concerto_arbiter
     port: 443
     publish_mechanism: direct_ip
 overrides_allowed: []
 availability_notes: >
-  Single logical site; place redundant nodes in distinct AZs/hosts via
-  site_mapping / provider anti-affinity. VMS count=3 (DR-15). Dual-site
-  profiles are a later catalog entry.
+  One logical site. When the provider has more than one availability zone,
+  place each Director, each Concerto, each Controller, and each Service VNF
+  in a different zone. Analytics may share a zone. VMS control and workers
+  may share a zone. The SASE Gateway uses any one zone. The deployment
+  still lists a single zone; multi-zone subnet placement is not applied yet.

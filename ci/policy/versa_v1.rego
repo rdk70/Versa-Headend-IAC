@@ -1,5 +1,7 @@
 package main
 
+import rego.v1
+
 # Phase 6 policy-as-code (Conftest / OPA) — Terraform/OpenTofu plan JSON.
 # Usage: tofu show -json plan.out | conftest test -p ci/policy -
 #
@@ -28,14 +30,14 @@ bootstrap_password_needles := {
 	"versa@n3twork5sjc",
 }
 
-deny[msg] {
+deny contains msg if {
 	some i
 	rc := input.resource_changes[i]
 	forbidden_lb_types[rc.type]
 	msg := sprintf("V1 forbids load balancers / publish proxies (found %s); use direct_ip only", [rc.type])
 }
 
-deny[msg] {
+deny contains msg if {
 	some i
 	rc := input.resource_changes[i]
 	after := rc.change.after
@@ -47,7 +49,7 @@ deny[msg] {
 	msg := sprintf("Bootstrap password must never appear in planned attributes (%s)", [rc.address])
 }
 
-deny[msg] {
+deny contains msg if {
 	some i
 	rc := input.resource_changes[i]
 	after := rc.change.after_unknown
@@ -60,7 +62,7 @@ deny[msg] {
 }
 
 # Reject world-open SSH ingress when CIDRs are present in security group rules.
-deny[msg] {
+deny contains msg if {
 	some i
 	rc := input.resource_changes[i]
 	rc.type == "aws_security_group"
@@ -74,7 +76,7 @@ deny[msg] {
 	msg := sprintf("SSH must not allow 0.0.0.0/0 (%s)", [rc.address])
 }
 
-deny[msg] {
+deny contains msg if {
 	some i
 	rc := input.resource_changes[i]
 	rc.type == "aws_vpc_security_group_ingress_rule"

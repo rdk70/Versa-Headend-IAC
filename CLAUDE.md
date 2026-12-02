@@ -40,7 +40,7 @@ Do **not** add remote state, LBs, or Versa app config.
 ## Key execution decisions (do not regress)
 - **Phase 5 proof scope:** Scaffold all nine env types; live apply only where lab exists (AWS, Proxmox, Azure so far).
 - **Profiles:** `lab-single-site` **v1.1.0** includes **1× VMS** (lab). `prod-ha-single-site` added for single-site HA catalog (not dual-site).
-- **Node IDs:** HA profiles use `dir-primary-1` / `dir-secondary-1` (etc.) via topology-resolver rules; standalone lab names unchanged.
+- **Node IDs:** Ranks in the instance id are `pri`, `sec`, `ter`, `quad`, `quin`, and `arb` (`dir-pri-1`, `dir-sec-1`, `dir-arb-1`). Repeated members with no explicit rank take the rank from position (`ctrl-sec-1`, `svnf-sec-1`). A single lab node is `<short>-pri-1`.
 - **Lifecycle:** `prevent_destroy = true` (literal) on Versa node VMs for **AWS, Azure, Proxmox**; root flags `allow_node_replace` / `allow_deployment_destroy` document intent — see `docs/lifecycle.md` for OpenTofu literal limitation and break-glass.
 - **Handoff:** `out/<deployment>/` — `manifest.json`, **`manifest.yaml`**, `inventory.ini`, `report.md` (no secrets).
 - **CI / policy:** `ci/pipelines/`, `ci/policy/` (Conftest), `.github/workflows/ci.yml` — install Conftest per `ci/README.md`.
@@ -49,7 +49,7 @@ Do **not** add remote state, LBs, or Versa app config.
 ## Non-negotiable rules (ratified — DR-1…DR-16 in `docs/01-requirements-rev2.md`)
 - **Boundary:** one environment type + one administrative boundary per root deployment.
 - **No app config in Terraform:** HA/cluster formation, TLS cert attachment, credential rotation, Secure-Mode/FIPS enablement → **Ansible**. Do not use `remote-exec`/`local-exec`/SSH provisioners as the primary mechanism.
-- **Bootstrap:** password-only SSH, username `admin`. Default password is `versa123` for Director/Analytics/VOS/VMS and Concerto **&lt; 13.1**; **Concerto 13.1+** default is `Versa@N3twork5sjc` (see `docs/security/bootstrap-credentials.md`). Terraform never injects or emits passwords; they must appear in **no** code, state, output, inventory, or report. Ansible supplies them out-of-band and rotates immediately.
+- **Bootstrap:** password-only SSH, username `admin`. Supported versions are release **23.1**, Concerto **13.1**, and VMS **5.3**. Default password is `versa123` for Director/Analytics/VOS/VMS; **Concerto 13.1** default is `Versa@N3twork5sjc` (see `docs/security/bootstrap-credentials.md`). Terraform never injects or emits passwords; they must appear in **no** code, state, output, inventory, or report. Ansible supplies them out-of-band and rotates immediately.
 - **Secrets:** provider credentials via environment/identity only; **never** in `*.tfvars` or version control.
 - **State:** **LOCAL only** in V1. No remote backend. State + plan files are git-ignored.
 - **Public HTTPS:** per-node public IP on 443 (`direct_ip`). **No** load balancers / WAF / DDoS / rate-limiting in V1.

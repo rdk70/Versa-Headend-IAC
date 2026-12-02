@@ -23,7 +23,7 @@
   ],
   "nodes": [
     {
-      "id": "dir-primary-1",
+      "id": "dir-pri-1",
       "component_type": "director",
       "app_role": "director",
       "arbiter": false,
@@ -46,7 +46,7 @@
       "dependency_order": 10
     },
     {
-      "id": "ana-primary-1",
+      "id": "ana-pri-1",
       "component_type": "analytics",
       "app_role": "analytics",
       "personality": "standalone",
@@ -70,7 +70,7 @@
       "dependency_order": 20
     },
     {
-      "id": "ctrl-primary-1",
+      "id": "ctrl-pri-1",
       "component_type": "controller",
       "app_role": "controller",
       "arbiter": false,
@@ -94,7 +94,7 @@
       "dependency_order": 40
     },
     {
-      "id": "conc-primary-1",
+      "id": "conc-pri-1",
       "component_type": "concerto",
       "app_role": "concerto",
       "arbiter": false,
@@ -117,7 +117,7 @@
       "dependency_order": 30
     },
     {
-      "id": "vms-primary-1",
+      "id": "vms-pri-1",
       "component_type": "vms",
       "app_role": "vms",
       "arbiter": false,
@@ -135,8 +135,7 @@
       },
       "interfaces": [
         { "pos": 0, "name": "eth0", "vos_index": null, "role": "MGMT", "network": "MGMT@primary", "address_mode": "static", "static_ip": "10.40.0.14", "public": false },
-        { "pos": 1, "name": "eth1", "vos_index": null, "role": "WAN1", "network": "WAN1@primary", "address_mode": "static", "static_ip": "10.40.2.11", "public": true, "publish_mechanism": "direct_ip" },
-        { "pos": 2, "name": "eth2", "vos_index": null, "role": "CTRL", "network": "CTRL@primary", "address_mode": "static", "static_ip": "10.40.1.14", "public": false }
+        { "pos": 1, "name": "eth1", "vos_index": null, "role": "CTRL", "network": "CTRL@primary", "address_mode": "static", "static_ip": "10.40.1.14", "public": false }
       ],
       "dependency_order": 35
     }
@@ -154,15 +153,15 @@
     }
   ],
   "public_endpoints": [
-    { "node": "dir-primary-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" },
-    { "node": "ana-primary-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" },
-    { "node": "conc-primary-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" }
+    { "node": "dir-pri-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" },
+    { "node": "ana-pri-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" },
+    { "node": "conc-pri-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" }
   ],
   "admin_access": {
     "ssh_public_enabled": false,
     "admin_cidrs": [],
     "ansible_runner_cidrs": ["10.99.0.0/24"],
-    "primary_director": "dir-primary-1",
+    "primary_director": "dir-pri-1",
     "ssh_username": "admin"
   },
   "capacity_requirements": [

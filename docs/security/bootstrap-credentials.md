@@ -8,8 +8,8 @@ password from a vault/CI secret store and **rotates immediately** (DR-8 / DR-9).
 
 | Component | Version / condition | Initial SSH password |
 |---|---|---|
-| Director, Analytics, Controller/VOS, VMS, Concerto **&lt; 13.1** | All releases covered by DR-8 | `versa123` |
-| **Concerto 13.1 and above** | Product default change | `Versa@N3twork5sjc` |
+| Director, Analytics, Controller/VOS, VMS 5.3 | Release family 23.1 | `versa123` |
+| **Concerto 13.1** | Supported Concerto release | `Versa@N3twork5sjc` |
 
 Our `lab-single-site` example uses Concerto **13.1.1** → use the Concerto 13.1+
 password for that node until Ansible rotates it.

@@ -27,8 +27,8 @@ The §16 "blocking questions" of Rev 1 are now closed. Their resolutions:
 
 | ID | Decision | Detail |
 |---|---|---|
-| **DR‑1** (B1) 🟢 | Director cluster maxima | **22.1:** 2‑node active/standby. **23.1:** up to **4 members + 1 arbiter** (5 nodes). Profiles cap Director members accordingly. |
-| **DR‑2** (B2) 🟢 | Version compatibility | **No blocking version validation.** Any Concerto works with any DCA; any VMS works with any DCA (subject to change later). Versions are **recorded and passed to Ansible**; a DCA‑internal mismatch (Director/Analytics/Controller differ) is **advisory‑only**, never blocking. |
+| **DR‑1** (B1) 🟢 | Director cluster maxima | **23.1 only:** up to **4 members + 1 arbiter** (5 nodes). Release 22.1 is out of scope. |
+| **DR‑2** (B2) 🟢 | Version compatibility | Supported versions are **23.1** (Director, Analytics, Controller/VOS), **Concerto 13.1**, and **VMS 5.3**. Versions are **recorded and passed to Ansible**. A DCA‑internal mismatch (Director/Analytics/Controller differ) is **advisory‑only**, never blocking. |
 | **DR‑3** (B3) 🟢 | Images | **User supplies all image references** (ID/URI/name + format + checksum) per component; **no hardcoded IDs**. Warn on missing metadata. |
 | **DR‑4** (B3/FIPS) 🟢 | FIPS naming rule | `fips` in the image **name** is required — consistently — **only for Director, Analytics, Concerto** (all three, or none). **VMS is always FIPS‑compliant** (no name check). **VOS (Controller / Hub Controller / Service VNF) uses one image for FIPS and non‑FIPS** (no name check). |
 | **DR‑5** (B4) 🟢 | Provider scope | **All 9 environment types are Versa‑supported** (internal approval ahead of public docs). No "unsupported" labeling. |
@@ -38,7 +38,7 @@ The §16 "blocking questions" of Rev 1 are now closed. Their resolutions:
 | **DR‑9** (B7/B8) 🟢 | Terraform/Ansible boundary + certs | HA/cluster formation, credential rotation, Secure‑Mode/FIPS enablement, and **all TLS certificates** → **Ansible**. Public‑endpoint publishing → Terraform. DNS → out of V1. |
 | **DR‑10** (B8) 🟢 | Public endpoints | **Direct public IP per node** on 443 for Director/Concerto/Analytics. **No** LB, health check, WAF, DDoS, or rate‑limiting in V1 (documented as future options). Manifest keeps `publish_mechanism`. |
 | **DR‑11** (B9) 🟢 | State | **Local state only** in V1; backend config kept local to the TF files. **No remote state backend.** (Overrides brief §29; remote state deferred to a future version.) |
-| **DR‑12** 🟢 | VOS release parity | 22.1 and 23.1 VOS interface layouts are **identical**. |
+| **DR‑12** 🟢 | VOS release | Interface layouts are for **23.1** only. Release 22.1 is out of scope. |
 | **DR‑13** 🟢 | FIPS mechanism | **Explicit `fips_mode` flag** + name‑consistency validation (Director/Analytics/Concerto only). |
 | **DR‑14** 🟢 | Service VNF interfaces | **No LAN** — Service VNF = `eth0` MGMT + `vni-0/0` CTRL + `vni-0/1` WAN1 (3 NICs), same as ordinary Controller. |
 | **DR‑15** 🟢 | VMS HA minimum | **≥3 nodes** for HA (K8s quorum); 1 node for lab/standalone. |
@@ -56,7 +56,7 @@ This engagement builds an **OpenTofu‑primary (Terraform‑compatible)** IaC so
 **Ratified baseline (what Phase 3 builds against):**
 
 - **Components:** DCA complex (Director, Controller, Analytics) + Concerto + VMS. Controller/Hub Controller/Service VNF are **roles played by one VOS image**. ✅🟢
-- **Director HA is release‑specific:** 22.1 = 2‑node active/standby; **23.1 = Docker/Gluster/Kafka cluster, primary/secondary/arbiter, up to 4 members + arbiter.** ✅🟢
+- **Director HA (23.1 only):** Docker/Gluster/Kafka cluster, primary/secondary/arbiter, up to 4 members + arbiter. Release 22.1 is out of scope. ✅🟢
 - **Concerto** = primary/secondary/arbiter cluster, up to **9 nodes (4P+4S+1A)**; **Analytics** = analytics/search/log‑forwarder(+aggregator) cluster; both formed by **Ansible**. ✅
 - **All 9 environments are in scope and Versa‑supported**, implemented in the order AWS → KVM → Proxmox → vSphere → Azure → GCP → OCI → Nutanix → OpenShift/KubeVirt. 🟢
 - **Images are user‑supplied**; a **FIPS name‑consistency check** applies to Director/Analytics/Concerto only; **version mismatches are advisory, never blocking**. 🟢
@@ -91,7 +91,7 @@ Unchanged facts from Rev 1 that remain design‑stable:
 
 **C‑9 Director 23.1 container cluster ✅** — Swarm 2377, overlay 4789, GlusterFS 24007/49152:49200, Kafka 9092+i, PgSQL 5432, IPsec 500/4500 between nodes; primary/secondary/arbiter; per‑node WebSSH from 23.1.2. *(Firewall Requirements → Director 23.1+; Access the Versa CLI.)*
 
-**C‑10 Director 22.1 two‑node HA ✅** — NCS 4566/4570 + PgSQL 5432; secure IPsec HA channel default from 22.1.4 SR (2025‑08‑18). *(Firewall Requirements → 22.1.4 and earlier; Academy HA guide.)*
+**C‑10 Director 22.1 two‑node HA — out of scope.** NCS 4566/4570 HA, including the 22.1.4 secure channel, is not supported. Director HA is the 23.1 container cluster in C‑9.
 
 **C‑11 Concerto clustering ✅** — primary/secondary/arbiter; all‑primary (single AZ) or PSA (geo); 3‑node min, up to **9 (4P+4S+1A)**; image ISO or QCOW2; 2 NICs. *(Install Concerto; Firewall Requirements → Concerto.)*
 
@@ -115,7 +115,7 @@ Unchanged facts from Rev 1 that remain design‑stable:
 
 | # | Brief assumption (§) | Status | Resolution |
 |---|---|---|---|
-| V‑1/2/3 | Director 1–5; 22.1=2; 23.1=4+arbiter | 🟢 | **Ratified (DR‑1):** 22.1→{1,2}; 23.1→{1..4}+arbiter (≤5). |
+| V‑1/2/3 | Director 1–5; 23.1=4+arbiter | 🟢 | **Ratified (DR‑1):** 23.1 only → {1..4}+arbiter (≤5). 22.1 is out of scope. |
 | V‑4 | Concerto 1–5 | 🟡→🟢 | Raise to **≤9 (4P+4S+1A)** per C‑11; profiles set concrete counts. |
 | V‑5 | Analytics 1–28 | 🟢 | **Resolved (DR‑16):** per site ≤4 analytics + ≤2 search + ≤8 log‑forwarders (14); primary + secondary → **≤28 total**. The "28" is the two‑site maximum, not a per‑cluster cap. |
 | V‑6 | Service VNF 1–3 | 🟢 | VOS role; interfaces confirmed (§12); count is profile‑level. |
@@ -138,16 +138,16 @@ Unchanged from Rev 1 (all retrieved during research; dates are page `modified_ti
 |---|---|---|---|---|
 | S‑01 | Headend Overview | 2025‑11‑05 | 20.2+ | Composition, redundancy, placement |
 | S‑02 | Hardware & Software Requirements for Headend | **2026‑07‑02** | 20.2+/23.1.1+ | Sizing, NIC counts, platforms, VMS, version note |
-| S‑03 | Firewall Requirements | **2026‑05‑15** | split 22.1.4−/23.1+ | Ports, release‑split Director HA, per‑component flows |
+| S‑03 | Firewall Requirements | **2026‑05‑15** | 23.1+ (22.1.4 and earlier out of scope) | Ports, Director HA, per‑component flows |
 | S‑04 | Install Concerto | 2026‑06‑12 | current | Concerto cluster roles, 9‑node, images, NICs |
 | S‑05 | Access the Versa CLI | 2026‑06‑15 | 23.1.1/.2 | Director P/S/arbiter nodes, WebSSH |
 | S‑06 | Configure Analytics Cluster Nodes (Director UI) | 2026‑01‑05 | 23.1.1 | Analytics eth0/eth1, node types |
 | S‑07 | Install & Configure VMS | 2025‑08‑14 | 5.1.1+ | VMS images, K8s, services |
 | S‑08 | SD‑WAN Headend Design Guidelines | 2026‑04‑16 | current | Public‑Director DMZ 3rd interface |
 | S‑09 | Install on KVM | 2025‑01‑14 | current | KVM qcow2, virtio/e1000, default creds |
-| S‑10 | Consolidated SD‑WAN Design Guide | 2022‑08 | 20.2+/22.1.1 | UDP 4790, CGNAT range |
+| S‑10 | Consolidated SD‑WAN Design Guide | 2022‑08 | older than 23.1; cited for UDP 4790 only | UDP 4790, CGNAT range |
 | S‑11 | Troubleshoot Director↔Appliance | 2025‑12‑05 | current | NETCONF 2022; `versa123` example |
-| S‑13/14/16 | GitLab/GitHub example repos | 2019–2022 | pre‑22.1 | **Reference only** (§6) |
+| S‑13/14/16 | GitLab/GitHub example repos | 2019–2022 | older than 23.1 | **Reference only** (§6) |
 | S‑15 | `terraform-provider-versadirector` | — | — | **App‑config; out of infra scope** (§6/DR‑9) |
 
 **Still to be sourced (authenticated portal / release notes / SE):** exact image filenames + checksums + marketplace/gallery IDs (mitigated by DR‑3 user‑supplied); Analytics counting model; VMS min‑HA topology; and — where the owner wants belt‑and‑suspenders — written Versa confirmation of Proxmox/Nutanix/OpenShift qualification (per DR‑5 it's ratified regardless).
@@ -173,7 +173,7 @@ Unchanged from Rev 1 (all retrieved during research; dates are page `modified_ti
 
 ## 6. Potentially outdated examples
 
-Unchanged: **all Versa example repos predate 22.1/23.1 and are reference‑only, never copied.** `terraform_automation` (2022), `devops /cf` + `/terraform` (pre‑22.1), `terraform-gcp-headend` (2021), and 16.1‑era lab guides all require re‑derivation against S‑02/S‑03. `terraform-provider-versadirector` is **app‑config** and out of the infra layer's scope (DR‑9). Project rule: **derive from current docs, not examples**, re‑checking each for age/release/provider‑version/security/limitations/maintenance (§2).
+Unchanged: **all Versa example repos predate 23.1 and are reference‑only, never copied.** `terraform_automation` (2022), `devops /cf` + `/terraform`, `terraform-gcp-headend` (2021), and 16.1‑era lab guides all require re‑derivation against S‑02/S‑03. `terraform-provider-versadirector` is **app‑config** and out of the infra layer's scope (DR‑9). Project rule: **derive from current docs, not examples**, re‑checking each for age/release/provider‑version/security/limitations/maintenance (§2).
 
 ---
 
@@ -209,27 +209,28 @@ Unchanged from Rev 1 — used consistently across all deliverables. Key entries:
 
 | Component | Image / OS | Clustering / HA | Count (ratified) | Interfaces (confirmed roles) | Version handling |
 |---|---|---|---|---|---|
-| **Director** | User‑supplied; Ubuntu‑18.04‑based | 22.1: 2‑node A/S · **23.1: P/S/arbiter cluster, ≤4+arbiter** | 22.1 {1,2}; 23.1 {1..4}+arb | eth0 MGMT(public 443) + eth1 CTRL; **+DMZ optional** | recorded; advisory; **FIPS name‑check applies** |
+| **Director** | User‑supplied; Ubuntu‑18.04‑based | **23.1: P/S/arbiter cluster, ≤4+arbiter** | {1..4}+arb | eth0 MGMT(public 443) + eth1 CTRL; **+DMZ optional** | recorded; advisory; **FIPS name‑check applies** |
 | **Director arbiter** | same | 23.1 role (≠ Concerto arbiter) | 0–1 / cluster | southbound(+mgmt) | as Director |
-| **Concerto** | User‑supplied; **ISO/QCOW2** | P/S/arbiter; all‑primary or PSA; **≤9 (4P+4S+1A)** | 1..9 | 2 NICs: MGMT(443) + CTRL/cluster | recorded; advisory; **FIPS name‑check applies** |
+| **Concerto** | User‑supplied; **13.1**; ISO/QCOW2 | P/S/arbiter; all‑primary or PSA; **≤9 (4P+4S+1A)** | 1..9 | 2 NICs: MGMT(443) + CTRL/cluster | recorded; advisory; **FIPS name‑check applies** |
 | **Concerto arbiter** | same | separate role | 0–1 / cluster | as Concerto | as Concerto |
 | **Analytics** | User‑supplied; Ubuntu‑18.04‑based | analytics+search(+log‑fwd,+aggregator); 4‑node recommended | per profile (aggregate scale) | eth0 MGMT(443) + eth1 CTRL/**REPL** | recorded; advisory; **FIPS name‑check applies** |
 | **Analytics personalities** | — | analytics/search/log‑forwarder/aggregator; "standalone"=single node | per profile | — | — |
 | **Service VNF** | **VOS** (shared image) | VOS pair | per profile | eth0 MGMT + `vni-0/0` CTRL + `vni-0/1` WAN1 | **no FIPS name‑check** (single image) |
 | **Controller** | **VOS** (shared image) | active/active pair | per profile | eth0 MGMT + `vni-0/0` CTRL + `vni-0/1` WAN1 | **no FIPS name‑check** |
 | **Hub Controller** | **VOS** (shared image) | pair; **+8 control cores** | per profile | eth0 MGMT + `vni-0/0` WAN1 + `vni-0/1` WAN2‑or‑LAN1 + `vni-0/2` LAN1 | **no FIPS name‑check** |
-| **VMS** | User‑supplied; AMI/ISO/OVA/QCOW2; **Kubernetes** | control + worker; K8s quorum | **1 (lab) or ≥3 (HA)** | mgmt(8091) + traffic(443/1813) + southbound(1376/310x) | **always FIPS; no name‑check** |
+| **VMS** | User‑supplied; **5.3**; AMI/ISO/OVA/QCOW2; **Kubernetes** | control + worker; K8s quorum | **1 (lab) or ≥3 (HA)** | mgmt(8091) + southbound(1376/310x) | **always FIPS; no name‑check** |
 
 **FIPS validation rule (DR‑4):** a deployment‑level `fips_mode` governs Director/Analytics/Concerto — if `fips_mode=true`, each of their image names **must** contain `fips`; if `false`, **must not**; the three must agree. **VMS and VOS are exempt** (VMS always FIPS; VOS one image). *(Mechanism: explicit `fips_mode` flag + name‑consistency validation — **ratified, DR‑13**.)*
 
-**Release quick view:**
+**Release quick view (23.1 only; 22.1 is out of scope):**
 
-| Capability | 22.1 | 23.1 |
-|---|---|---|
-| Director HA | 2‑node A/S (4566/4570/5432); secure IPsec HA default from 22.1.4 | **Container cluster** P/S/arbiter (Swarm/Gluster/Kafka/PgSQL/IPsec); WebSSH per node from 23.1.2 |
-| Director REST‑peer 9182/9183 inbound between HA members | from 22.1.4 | yes |
-| VMS | present (21.2.1+) | present |
-| VOS interface layouts | **identical to 23.1 — confirmed (DR‑12)** | as §12 |
+| Capability | 23.1 |
+|---|---|
+| Director HA | **Container cluster** P/S/arbiter (Swarm/Gluster/Kafka/PgSQL/IPsec); WebSSH per node from 23.1.2 |
+| Director REST‑peer 9182/9183 inbound between HA members | yes |
+| Concerto | **13.1** |
+| VMS | **5.3** |
+| VOS interface layouts | §12 |
 
 ---
 
@@ -305,8 +306,7 @@ Formats per platform; **all references user‑supplied (DR‑3)**; FIPS handling
 | **Concerto** | 0 | nic1 | MGMT | 443 Public; SSH Private | portal 443 |
 | | 1 | nic2 | CTRL | Private | Swarm/overlay/Gluster/Kafka to Director/VMS |
 | **VMS** | 0 | mgmt | MGMT | Limited | 8091 from Director/Concerto; K8s control |
-| | 1 | traffic | WAN1/ingress | 443/1813 Public | ingress 443; RADIUS 1813 |
-| | 2 | southbound | CTRL | Private | MessageServer 1376/3101/3102 |
+| | 1 | southbound | CTRL | Private | MessageServer 1376/3101/3102 |
 
 **Input‑model validations (§17):** no duplicate IPs; no unsupported overlaps; valid gateways/subnets; **required interfaces present in correct Pos order**; no accidental public exposure; no unsupported provider+interface combos (SR‑IOV/PCI‑passthrough per S‑02: VMXNET3 on vSphere, VirtIO on KVM; cloud auto‑handled). **IPv4‑only**, IPv6‑extensible data model. DNS/IPAM out of scope.
 
@@ -321,7 +321,7 @@ Direction is relative to the **destination**. "Scope" = what §23 requires restr
 | Admin/OSS/Internet | any | Director | eth0 MGMT | TCP | **443** | GUI/REST | **Public** | Req |
 | Admin mgmt | allowlist | Director | eth0 | TCP | **22** | SSH | **Private (allowlist)** | Opt (default off) |
 | Analytics/Concerto/VMS/peer‑Dir | headend | Director | MGMT/CTRL | TCP | 9182,9183 | REST mesh | Private | Req |
-| Director peer | eth1 CTRL | Director peer | eth1 CTRL | TCP/IP50+UDP | 22.1: 4566,4570,5432 · 23.1: 2377,4789,24007,49152:49200,9092+i,5432; IKE/ESP 500,4500 | HA/cluster | **Private (peer IPs)** | Req(HA) |
+| Director peer | eth1 CTRL | Director peer | eth1 CTRL | TCP/IP50+UDP | 2377,4789,24007,49152:49200,9092+i,5432; IKE/ESP 500,4500 | HA/cluster | **Private (peer IPs)** | Req(HA) |
 | Analytics | eth1 | Director | eth1 | TCP,UDP | 9182,9183 | →Director | Private | Req |
 | Analytics | eth1 | Director | MGMT/CTRL | TCP,UDP | 20514 | alarms | Private | Req |
 | Internet/Users | any | Concerto | MGMT | TCP | **443** | portal | **Public** | Req |
@@ -335,12 +335,11 @@ Direction is relative to the **destination**. "Scope" = what §23 requires restr
 | Branch/other VOS | WAN | Controller | `vni-0/1` WAN1 | UDP/IP50/UDP | **4790**, ESP, **500/4500** | SD‑WAN ctrl/data | **Public (WAN)** | Req |
 | Branch/CPE | WAN | Controller | `vni-0/1` WAN1 | TCP | 8080 | cert/ZTP | Public (WAN) | Req |
 | Director & Concerto | mgmt | VMS control | mgmt | TCP | **8091** | VMS mgmt | Private | Req |
-| SSE/traffic | any | VMS | traffic | TCP/UDP | **443**, **1813** | ingress/RADIUS | **Public** | Req |
 | VMS peer | mgmt/inter | VMS peer | mgmt/inter | TCP | 6443,2379‑2380,10250,10256,10257,10259,30000‑32767 | K8s | **Private (cluster)** | Req |
 | internal/ADC | southbound | VMS | southbound | TCP | 1376,3101,3102 | MessageServer | Private | Req |
 | All nodes | mgmt | NTP/DNS/SMTP | as configured | UDP/TCP | 123,53,SMTP | time/name/mail | egress | Req/Opt |
 
-**Public endpoints the report must list:** Director :443, Concerto :443, Analytics :443/:8443, VMS :443/:1813, Controller WAN (:4790/UDP, :500/:4500, :8080). **SSH :22 never public by default.**
+**Public endpoints the report must list:** Director :443, Concerto :443, Analytics :443/:8443, Controller WAN (:4790/UDP, :500/:4500, :8080). **SSH :22 never public by default.** VMS has no public NIC in the ratified layout (`docs/03-interface-layout.md`).
 
 ---
 
@@ -348,14 +347,14 @@ Direction is relative to the **destination**. "Scope" = what §23 requires restr
 
 **Static catalog profiles** (no dynamic sizing in V1). Format: **separate schema‑validated catalog** (YAML/JSON validated by a published JSON Schema in CI, provider‑neutral, diff‑reviewable, testable without credentials), consumed by OpenTofu. Profiles inherit **S‑02 sizing tiers** (250/500/1000/2500/3500 CPE; 5K/10K/20K) rather than inventing numbers.
 
-**Schema fields (superset):** `name`, `version`, `description`, `release_applicability` (22.1/23.1), **`fips_mode`** (governs DR‑4 name‑check), `provider_restrictions`, `components[]` (type, count, **infra_role**, **app_role**, sizing_ref, storage_ref), `analytics{personalities[], counts, aggregator}`, `logical_sites[]`, `failure_domain_requirements`, `network_requirements[]`, `interface_requirements` (per‑role Pos/name/role from §12), `public_endpoints[]` (with **`publish_mechanism`** = direct_ip in V1; reserved for future LB), `overrides_allowed[]`, `custom` flag, `validation` block. **State: local (DR‑11).**
+**Schema fields (superset):** `name`, `version`, `description`, `release_applicability` (23.1 only), **`fips_mode`** (governs DR‑4 name‑check), `provider_restrictions`, `components[]` (type, count, **infra_role**, **app_role**, sizing_ref, storage_ref), `analytics{personalities[], counts, aggregator}`, `logical_sites[]`, `failure_domain_requirements`, `network_requirements[]`, `interface_requirements` (per‑role Pos/name/role from §12), `public_endpoints[]` (with **`publish_mechanism`** = direct_ip in V1; reserved for future LB), `overrides_allowed[]`, `custom` flag, `validation` block. **State: local (DR‑11).**
 
 **Starter profiles (refine before implementation; not "Versa‑approved" unless a Versa doc confirms the exact topology):**
 
 | Profile | Sites | Components | Tier |
 |---|---|---|---|
 | `lab-single-site` | 1 (`primary`) | 1×Director, 1×Analytics(standalone), 1×Controller, 1×Concerto, 1×VMS | ≤250 CPE lab |
-| `prod-ha-single-site` | 1 + fault domains | 2×Director, 4×Analytics(2A+2S), 2×Controller(A/A), [Concerto 3‑node], [VMS] | 500–2500 CPE |
+| `prod-ha-single-site` | 1 + fault domains | 3×Director (P/S/arbiter), 2×Analytics (analytics+search), 2×Controller, 3×Concerto (P/S/arbiter), 2×Service VNF, 3×VMS (1 control + 2 worker), 1×SASE Gateway | ≤250 CPE |
 | `prod-ha-dual-site` | 2 (`primary`,`secondary`)+`arbiter` | Directors+arbiter split across sites; Analytics cluster; Controllers per site; Concerto PSA | 1000–3500 CPE |
 | `custom` | user‑defined | schema‑validated; **marked custom**; acknowledgment required; no "Versa‑approved" language | any |
 
@@ -367,10 +366,10 @@ Direction is relative to the **destination**. "Scope" = what §23 requires restr
 
 | ID | Assumption | Risk if wrong |
 |---|---|---|
-| A‑1 | Public docs represent 22.1/23.1 except where release‑split. | Mitigated by tagging. |
-| A‑3 | 23.1 Director = container cluster (≤4+arbiter); 22.1 = 2‑node. | Ratified; low. |
+| A‑1 | Public docs used here are the 23.1 set. Release 22.1 is out of scope. | Mitigated by tagging. |
+| A‑3 | 23.1 Director = container cluster (≤4+arbiter). | Ratified; low. |
 | A‑4 | Analytics "Replication" = southbound (eth1); no separate NIC unless a profile requires. | Role‑based model absorbs a dedicated segment if needed. |
-| A‑5 | VOS interface layouts (§12) identical across 22.1 and 23.1. | ✅ **Confirmed (DR‑12).** |
+| A‑5 | VOS interface layouts (§12) are the 23.1 layouts. | ✅ **Confirmed (DR‑12).** |
 | A‑6 | All 9 providers supported (DR‑5). | Ratified. |
 | A‑7 | Bootstrap uniform `admin`/`versa123`, Ansible rotates. | Ratified. |
 | A‑8 | Terraform performs no Versa app config; `terraform-provider-versadirector` out of scope. | Ratified (DR‑9). |
@@ -407,7 +406,7 @@ All Rev‑1 blocking questions (B1–B9) are resolved; see the **Ratified Decisi
 ## 18. Minor confirmations (CLOSED) + Phase 3 readiness
 
 All five previously‑open minor items are now resolved (DR‑12…DR‑16):
-1. **VOS release toggle** — ✅ 22.1 and 23.1 VOS layouts **identical** (DR‑12).
+1. **VOS release** — ✅ layouts are for **23.1** only (DR‑12). Release 22.1 is out of scope.
 2. **FIPS mechanism** — ✅ **explicit `fips_mode` flag** + name‑consistency validation (DR‑13).
 3. **Service VNF** — ✅ **no LAN**; MGMT/CTRL/WAN1 only (DR‑14).
 4. **VMS min‑HA** — ✅ **≥3 nodes** for HA; 1 for lab (DR‑15).

@@ -34,7 +34,7 @@ Do not merge with the old file; replace it.
 > `01-requirements-rev2.md`). Interface **Pos order is a blocking validation (BR-04)**.
 > Layout is selected by **application role**, not by image — Controller, Hub Controller, and
 > Service VNF share one VOS image but differ in vni→role mapping.
-> 22.1 and 23.1 layouts are **identical** (DR-12).
+> Layouts are for release 23.1. Release 22.1 is out of scope.
 > This file supersedes the pre-ratification capture template previously stored here.
 
 ## VOS roles

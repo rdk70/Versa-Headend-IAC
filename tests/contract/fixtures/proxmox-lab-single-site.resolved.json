@@ -23,7 +23,7 @@
   ],
   "nodes": [
     {
-      "id": "dir-primary-1",
+      "id": "dir-pri-1",
       "component_type": "director",
       "app_role": "director",
       "arbiter": false,
@@ -49,7 +49,7 @@
   "admin_access": {
     "ssh_public_enabled": false,
     "ansible_runner_cidrs": ["10.99.0.0/24"],
-    "primary_director": "dir-primary-1",
+    "primary_director": "dir-pri-1",
     "ssh_username": "admin"
   }
 }

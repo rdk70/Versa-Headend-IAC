@@ -11,23 +11,23 @@
   },
   "ansible_access": {
     "path": "runner -> primary_director -> other_components",
-    "primary_director": "dir-primary-1",
+    "primary_director": "dir-pri-1",
     "primary_director_mgmt_address": "10.20.0.11",
     "ssh_username": "admin",
     "runner_source_cidrs": ["10.99.0.0/24"],
-    "components_reachable_only_via_primary_director": ["ana-primary-1", "ctrl-primary-1", "conc-primary-1", "vms-primary-1"],
+    "components_reachable_only_via_primary_director": ["ana-pri-1", "ctrl-pri-1", "conc-pri-1", "vms-pri-1"],
     "bastion_or_proxy": null
   },
   "nodes": [
     {
-      "id": "dir-primary-1",
+      "id": "dir-pri-1",
       "component_type": "director",
       "component_role": "director",
       "analytics_personality": null,
       "arbiter": false,
       "cluster": { "id": "dir-cluster-1", "role": "standalone" },
       "dependency_order": 10,
-      "hostname": "hq-lab-dir-primary-1",
+      "hostname": "hq-lab-dir-pri-1",
       "instance_id": "i-0dirlab001",
       "site": "primary",
       "failure_domain": "fd-a",
@@ -55,7 +55,7 @@
   ],
   "connectivity": [],
   "public_endpoints": [
-    { "node": "dir-primary-1", "public_ip": "52.1.2.3", "port": 443 }
+    { "node": "dir-pri-1", "public_ip": "52.1.2.3", "port": 443 }
   ],
   "custom_profile_warning": null
 }

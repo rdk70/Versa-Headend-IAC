@@ -35,8 +35,7 @@
       aws_instance_type: c5.4xlarge
       notes: >
         AWS table: c5.4xlarge (16cpu/32GB), 200GB. Storage raised to 512GB per the
-        23.1.1+ Director cluster table (Gluster/Swarm overhead). On 22.1 (non-clustered)
-        200GB remains sufficient if you want a tighter allocation.
+        23.1.1+ Director cluster table (Gluster/Swarm overhead). Release 22.1 is out of scope.
     director_arbiter:
       cpu: 8
       memory_gb: 16

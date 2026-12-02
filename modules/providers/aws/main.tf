@@ -82,18 +82,22 @@ module "publish" {
 module "compute" {
   source = "./compute"
 
-  resolved            = var.resolved
-  hostnames           = var.hostnames
-  node_tags           = var.node_tags
-  instance_type_hints = var.instance_type_hints
-  subnet_ids          = module.network.subnet_ids
-  security_group_ids  = module.security.security_group_ids
-  eip_allocation_ids  = module.publish.eip_allocation_ids
-  eip_public_ips      = module.publish.eip_public_ips
-  deployment_name     = var.resolved.deployment.name
-  zone                = local.zone
-  region              = local.region
-  allow_node_replace  = var.allow_node_replace
+  resolved                      = var.resolved
+  hostnames                     = var.hostnames
+  node_tags                     = var.node_tags
+  instance_type_hints           = var.instance_type_hints
+  subnet_ids                    = module.network.subnet_ids
+  security_group_ids            = module.security.security_group_ids
+  eip_allocation_ids            = module.publish.eip_allocation_ids
+  controller_wan_allocation_ids = module.publish.controller_wan_allocation_ids
+  controller_wan_public_ips     = module.publish.controller_wan_public_ips
+
+  icmp_internal_security_group_id = module.security.icmp_internal_security_group_id
+  eip_public_ips                  = module.publish.eip_public_ips
+  deployment_name                 = var.resolved.deployment.name
+  zone                            = local.zone
+  region                          = local.region
+  allow_node_replace              = var.allow_node_replace
 
   depends_on = [module.preflight]
 }

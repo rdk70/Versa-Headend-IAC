@@ -1,0 +1,80 @@
+# S-02 sizing tiers — placeholder values from public Versa cloud sizing guidance.
+# Adjust after portal/SE confirmation. Profiles reference tier keys via sizing_ref.
+
+"250-cpe":
+  description: "Lab / up to 250 CPE"
+  components:
+    director:
+      cpu: 16
+      memory_gb: 32
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5.4xlarge
+    analytics:
+      cpu: 16
+      memory_gb: 32
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5.4xlarge
+    controller:
+      cpu: 16
+      memory_gb: 42
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5n.4xlarge
+    concerto:
+      cpu: 16
+      memory_gb: 32
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5.4xlarge
+    service_vnf:
+      cpu: 16
+      memory_gb: 42
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5n.4xlarge
+    vms:
+      cpu: 16
+      memory_gb: 64
+      storage:
+        - name: root
+          gb: 512
+      aws_instance_type: c5.4xlarge
+
+"500-cpe":
+  description: "Small production — up to 500 CPE"
+  components:
+    director:
+      cpu: 16
+      memory_gb: 32
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5.4xlarge
+    analytics:
+      cpu: 16
+      memory_gb: 32
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5.4xlarge
+    controller:
+      cpu: 16
+      memory_gb: 42
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5n.4xlarge
+    concerto:
+      cpu: 16
+      memory_gb: 32
+      storage:
+        - name: root
+          gb: 200
+      aws_instance_type: c5.4xlarge

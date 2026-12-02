@@ -80,8 +80,18 @@
                 "network_id"
               ],
               "properties": {
+                "pos": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "name": {
                   "type": "string"
+                },
+                "mac_address": {
+                  "anyOf": [
+                    { "type": "null" },
+                    { "type": "string" }
+                  ]
                 },
                 "role": {
                   "enum": [
