@@ -53,8 +53,10 @@ locals {
         n.component_type == "hub_controller" ? "hub_controllers" :
         n.component_type == "concerto" || n.component_type == "concerto_arbiter" ? "concerto" :
         n.component_type == "vms" ? "vms" :
-        n.component_type == "service_vnf" ? "service_vnfs" : n.component_type
+        n.component_type == "service_vnf" ? "service_vnfs" :
+        n.component_type == "sase_gateway" ? "sase_gateways" : n.component_type
       ),
+      try(n.vms_personality, null) != null ? "vms_${n.vms_personality}" : null,
       try(n.cluster.role, null) != null ? (
         (n.component_type == "director" || n.component_type == "director_arbiter") && n.cluster.role == "primary" ? "directors_primary" :
         (n.component_type == "director" || n.component_type == "director_arbiter") && n.cluster.role == "standalone" ? "directors_primary" :
@@ -97,6 +99,7 @@ locals {
         component_type        = n.component_type
         component_role        = n.app_role
         analytics_personality = try(n.personality, null)
+        vms_personality       = try(n.vms_personality, null)
         arbiter               = try(n.arbiter, false)
         cluster               = n.cluster
         dependency_order      = n.dependency_order
@@ -189,7 +192,7 @@ locals {
       for n in var.resolved.nodes : {
         component_type        = n.component_type
         app_role              = n.app_role
-        analytics_personality = try(n.personality, "-")
+        analytics_personality = coalesce(try(n.vms_personality, null), try(n.personality, null), "-")
         count                 = 1
         site                  = n.site
         cluster_id            = n.cluster.id

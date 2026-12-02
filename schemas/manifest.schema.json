@@ -69,7 +69,6 @@
         },
         "release_family": {
           "enum": [
-            "22.1",
             "23.1"
           ]
         },
@@ -163,6 +162,7 @@
               "service_vnf",
               "controller",
               "hub_controller",
+              "sase_gateway",
               "vms"
             ]
           },
@@ -185,6 +185,19 @@
               }
             ]
           },
+          "vms_personality": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "control",
+                  "worker"
+                ]
+              }
+            ]
+          },
           "arbiter": {
             "type": "boolean"
           },
@@ -203,6 +216,9 @@
                 "enum": [
                   "primary",
                   "secondary",
+                  "tertiary",
+                  "quaternary",
+                  "quinary",
                   "arbiter",
                   "member",
                   "standalone"
@@ -346,14 +362,14 @@
                   "service_vnf",
                   "controller",
                   "hub_controller",
+                  "sase_gateway",
                   "vms"
                 ]
               },
               "release_family": {
-                "enum": [
-                  "22.1",
-                  "23.1"
-                ]
+              "enum": [
+                "23.1"
+              ]
               },
               "identifier": {
                 "type": "string"

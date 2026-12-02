@@ -44,27 +44,75 @@ locals {
       { pos = 1, name = "vni-0/0", vos_index = "0/0", role = "CTRL" },
       { pos = 2, name = "vni-0/1", vos_index = "0/1", role = "WAN1" },
     ]
+    # docs/03-interface-layout.md SASE Gateway: pos 2 is unused; LAN is pos 3.
+    sase_gateway = [
+      { pos = 0, name = "eth0", vos_index = null, role = "MGMT" },
+      { pos = 1, name = "vni-0/0", vos_index = "0/0", role = "WAN1" },
+      { pos = 3, name = "vni-0/1", vos_index = "0/1", role = "LAN1" },
+    ]
     concerto = [
       { pos = 0, name = "eth0", vos_index = null, role = "MGMT" },
       { pos = 1, name = "eth1", vos_index = null, role = "CTRL" },
     ]
+    # docs/03-interface-layout.md — VMS: eth0 MGMT (northbound), eth1 CTRL (southbound).
     vms = [
       { pos = 0, name = "eth0", vos_index = null, role = "MGMT" },
-      { pos = 1, name = "eth1", vos_index = null, role = "WAN1" },
-      { pos = 2, name = "eth2", vos_index = null, role = "CTRL" },
+      { pos = 1, name = "eth1", vos_index = null, role = "CTRL" },
     ]
+  }
+
+  # Node-id rank words. Index 1..5 maps to the same words when the profile
+  # does not set an explicit cluster role (controllers, service VNFs).
+  role_abbrev = {
+    primary    = "pri"
+    secondary  = "sec"
+    tertiary   = "ter"
+    quaternary = "quad"
+    quinary    = "quin"
+    arbiter    = "arb"
+  }
+  ordinal_level = {
+    1 = "pri"
+    2 = "sec"
+    3 = "ter"
+    4 = "quad"
+    5 = "quin"
+  }
+  # Address order within one component. Arbiter is after every numbered rank.
+  address_rank = {
+    pri  = 1
+    sec  = 2
+    ter  = 3
+    quad = 4
+    quin = 5
+    arb  = 9
+  }
+
+  # Arbiters, Service VNF, and SASE Gateway reuse a sibling image and sizing row.
+  image_fallback = {
+    director_arbiter = "director"
+    concerto_arbiter = "concerto"
+    hub_controller   = "controller"
+    service_vnf      = "controller"
+    sase_gateway     = "controller"
+  }
+  sizing_component = {
+    director_arbiter = "director"
+    concerto_arbiter = "concerto"
+    sase_gateway     = "hub_controller"
   }
 
   dependency_order = {
     director         = 10
     director_arbiter = 10
-    analytics        = 20
-    concerto         = 30
-    concerto_arbiter = 30
-    vms              = 35
-    controller       = 40
-    hub_controller   = 40
+    concerto         = 20
+    concerto_arbiter = 20
+    analytics        = 30
+    vms              = 40
     service_vnf      = 50
+    controller       = 60
+    hub_controller   = 60
+    sase_gateway     = 70
   }
 
   site_fd = {
@@ -75,17 +123,31 @@ locals {
   node_stubs = flatten([
     for c in var.profile.components : [
       for i in range(c.count) : {
-        component_type = c.component_type
-        app_role       = try(c.app_role, c.component_type)
-        site           = c.site
-        failure_domain = local.site_fd[c.site]
-        cluster_id     = try(c.cluster_id, "${c.component_type}-cluster")
-        cluster_role   = try(c.cluster_role, "standalone")
-        personality    = try(c.analytics_personality, null)
-        arbiter        = contains(["director_arbiter", "concerto_arbiter"], c.component_type) || try(c.cluster_role, "") == "arbiter"
-        sizing_ref     = try(c.sizing_ref, "250-cpe")
-        hub_layout     = try(c.hub_interface_layout, "three_if")
-        index          = i + 1
+        component_type  = c.component_type
+        app_role        = try(c.app_role, c.component_type)
+        site            = c.site
+        failure_domain  = local.site_fd[c.site]
+        cluster_id      = try(c.cluster_id, "${c.component_type}-cluster")
+        cluster_role    = try(c.cluster_role, "standalone")
+        personality     = try(c.analytics_personality, null)
+        vms_personality = try(c.vms_personality, null)
+        arbiter         = contains(["director_arbiter", "concerto_arbiter"], c.component_type) || try(c.cluster_role, "") == "arbiter"
+        sizing_ref      = try(c.sizing_ref, "250-cpe")
+        hub_layout      = try(c.hub_interface_layout, "three_if")
+        index = i + 1
+        # Explicit ranks keep their role (dir-pri-1, dir-arb-1).
+        # Repeated members take a rank from position (ctrl-sec-1, svnf-sec-1).
+        # VMS peers that share a personality stay pri and increment (vms-worker-pri-1, vms-worker-pri-2).
+        level = (
+          contains(keys(local.role_abbrev), try(c.cluster_role, "")) ? local.role_abbrev[c.cluster_role] :
+          c.component_type == "vms" ? "pri" :
+          lookup(local.ordinal_level, i + 1, tostring(i + 1))
+        )
+        name_index = (
+          contains(keys(local.role_abbrev), try(c.cluster_role, "")) || c.component_type == "vms"
+          ? i + 1
+          : 1
+        )
         short = (
           c.component_type == "director" || c.component_type == "director_arbiter" ? "dir" :
           c.component_type == "analytics" ? "ana" :
@@ -93,22 +155,25 @@ locals {
           c.component_type == "hub_controller" ? "hub" :
           c.component_type == "concerto" || c.component_type == "concerto_arbiter" ? "conc" :
           c.component_type == "service_vnf" ? "svnf" :
+          c.component_type == "sase_gateway" ? "sase" :
           c.component_type == "vms" ? "vms" : c.component_type
         )
       }
     ]
   ])
 
-  # Stable unique ids: lab standalone keeps `<short>-<site>-<index>`;
-  # HA roles use cluster_role (and analytics personality) so peers do not collide.
+  # Ids use the short rank (pri/sec/ter/quad/quin/arb), never the site name.
+  # Analytics and VMS personalities stay in the id so peers do not collide.
   nodes_keyed = {
     for n in local.node_stubs :
     (
-      n.component_type == "analytics" && n.personality != null && n.personality != "standalone"
-      ? "${n.short}-${n.personality}-${n.site}-${n.index}"
-      : contains(["primary", "secondary", "arbiter"], n.cluster_role)
-      ? "${n.short}-${n.cluster_role}-${n.index}"
-      : "${n.short}-${n.site}-${n.index}"
+      n.component_type == "sase_gateway"
+      ? "${n.short}-${n.index}"
+      : n.component_type == "analytics" && n.personality != null && n.personality != "standalone"
+      ? "${n.short}-${n.personality}-${n.level}-${n.name_index}"
+      : n.component_type == "vms" && n.vms_personality != null
+      ? "${n.short}-${n.vms_personality}-${n.level}-${n.name_index}"
+      : "${n.short}-${n.level}-${n.name_index}"
     ) => n
   }
 
@@ -156,20 +221,17 @@ locals {
       id               = id
       dependency_order = lookup(local.dependency_order, n.component_type, 100)
       sizing = {
-        cpu       = var.sizing[n.sizing_ref].components[n.component_type == "director_arbiter" ? "director" : (n.component_type == "concerto_arbiter" ? "concerto" : n.component_type)].cpu
-        memory_gb = var.sizing[n.sizing_ref].components[n.component_type == "director_arbiter" ? "director" : (n.component_type == "concerto_arbiter" ? "concerto" : n.component_type)].memory_gb
-        storage   = var.sizing[n.sizing_ref].components[n.component_type == "director_arbiter" ? "director" : (n.component_type == "concerto_arbiter" ? "concerto" : n.component_type)].storage
+        cpu       = var.sizing[n.sizing_ref].components[lookup(local.sizing_component, n.component_type, n.component_type)].cpu
+        memory_gb = var.sizing[n.sizing_ref].components[lookup(local.sizing_component, n.component_type, n.component_type)].memory_gb
+        storage   = var.sizing[n.sizing_ref].components[lookup(local.sizing_component, n.component_type, n.component_type)].storage
       }
       aws_instance_type = try(
-        var.sizing[n.sizing_ref].components[n.component_type == "director_arbiter" ? "director" : (n.component_type == "concerto_arbiter" ? "concerto" : n.component_type)].aws_instance_type,
+        var.sizing[n.sizing_ref].components[lookup(local.sizing_component, n.component_type, n.component_type)].aws_instance_type,
         null
       )
       image_key = (
         contains(keys(var.images), n.component_type) ? n.component_type :
-        n.component_type == "director_arbiter" && contains(keys(var.images), "director") ? "director" :
-        n.component_type == "concerto_arbiter" && contains(keys(var.images), "concerto") ? "concerto" :
-        n.component_type == "hub_controller" && contains(keys(var.images), "controller") ? "controller" :
-        n.component_type == "service_vnf" && contains(keys(var.images), "controller") ? "controller" :
+        contains(keys(local.image_fallback), n.component_type) && contains(keys(var.images), local.image_fallback[n.component_type]) ? local.image_fallback[n.component_type] :
         n.component_type
       )
       interfaces_base = [
@@ -197,13 +259,14 @@ locals {
     })
   }
 
-  # Assign static IPs: group by network, order by dependency then id, host index from 11
+  # Assign static IPs per subnet. Order is component, then rank
+  # (pri, sec, ter, quad, quin, arb), then id. Host numbers start at .11.
   iface_flat = flatten([
     for id, n in local.nodes_with_ifaces : [
       for iface in n.interfaces_base : merge(iface, {
         node_id          = id
         dependency_order = n.dependency_order
-        sort_key         = "${format("%05d", n.dependency_order)}|${id}|${format("%02d", iface.pos)}"
+        sort_key         = "${format("%05d", n.dependency_order)}|${format("%02d", lookup(local.address_rank, n.level, 0))}|${id}|${format("%02d", iface.pos)}"
       })
     ]
   ])
@@ -275,7 +338,8 @@ locals {
         ]
         dependency_order = n.dependency_order
       },
-      n.personality != null ? { personality = n.personality } : {}
+      n.personality != null ? { personality = n.personality } : {},
+      n.vms_personality != null ? { vms_personality = n.vms_personality } : {}
     )
   ]
 
@@ -292,9 +356,10 @@ locals {
     }
   ]
 
+  # Jump host is the primary Director. Lab's single node is role standalone.
   primary_director = [
     for n in local.nodes_raw : n.id
-    if contains(["director", "director_arbiter"], n.component_type)
+    if n.component_type == "director" && contains(["primary", "standalone"], try(n.cluster.role, ""))
   ][0]
 
   public_endpoints_flat = flatten([
@@ -419,11 +484,12 @@ locals {
       for expected in(
         n.app_role == "controller" || n.component_type == "controller" ? local.interface_layouts.controller :
         n.component_type == "service_vnf" ? local.interface_layouts.service_vnf :
+        n.component_type == "sase_gateway" ? local.interface_layouts.sase_gateway :
         n.component_type == "hub_controller" ? (
           length(n.interfaces) == 4 ? local.interface_layouts.hub_controller_four_if : local.interface_layouts.hub_controller_three_if
         ) : []
       ) : "pos ${expected.pos} on ${n.id}"
-      if length(n.interfaces) <= expected.pos || n.interfaces[expected.pos].role != expected.role || n.interfaces[expected.pos].name != expected.name
+      if length([for i in n.interfaces : i if i.pos == expected.pos && i.role == expected.role && i.name == expected.name]) != 1
     ]
   ])
 

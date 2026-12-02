@@ -4,7 +4,7 @@
 > `01-requirements-rev2.md`). Interface **Pos order is a blocking validation (BR-04)**.
 > Layout is selected by **application role**, not by image — Controller, Hub Controller, and
 > Service VNF share one VOS image but differ in vni→role mapping.
-> 22.1 and 23.1 layouts are **identical** (DR-12).
+> Layouts are for release **23.1** (Director, Analytics, Controller), Concerto **13.1**, and VMS **5.3**.
 > This file supersedes the pre-ratification capture template previously stored here.
 
 ## VOS roles
@@ -21,7 +21,7 @@
 |---|---|---|---|---|---|
 | 0 | `eth0`    | —   | MGMT | Private        | management |
 | 1 | `vni-0/0` | 0/0 | WAN1 | Public-capable | WAN 1 |
-| 2 | `vni-0/1` | 0/1 | LAN1 | Private        | ≥1 LAN required |
+| 3 | `vni-0/1` | 0/1 | LAN1 | Private        | ≥1 LAN required |
 
 ### Hub Controller — 4-interface layout
 | Pos | Interface | VOS idx | Role | Exposure | Notes |
@@ -30,6 +30,13 @@
 | 1 | `vni-0/0` | 0/0 | WAN1 | Public-capable | WAN 1 |
 | 2 | `vni-0/1` | 0/1 | WAN2 | Public-capable | WAN 2 (4-IF layout only) |
 | 3 | `vni-0/2` | 0/2 | LAN1 | Private        | required when vni-0/1 = WAN2 |
+
+### SASE Gateway — 3-interface layout
+| Pos | Interface | VOS idx | Role | Exposure | Notes |
+|---|---|---|---|---|---|
+| 0 | `eth0`    | —   | MGMT | Private        | management |
+| 1 | `vni-0/0` | 0/0 | WAN1 | Public-capable | WAN 1 |
+| 3 | `vni-0/1` | 0/1 | LAN1 | Private        | ≥1 LAN required |
 
 **Hub rule set:** `eth0`=MGMT always; `vni-0/0`=WAN1 always; `vni-0/1`=WAN2 **or** LAN1;
 `vni-0/2` present **only** when `vni-0/1`=WAN2; ≥1 LAN required; 1–2 WAN allowed.
@@ -66,5 +73,4 @@
 | Pos | Interface | Role | Exposure |
 |---|---|---|---|
 | 0 | mgmt       | MGMT         | 8091 from Director/Concerto; K8s control |
-| 1 | traffic    | WAN1/ingress | 443/1813 public-capable |
-| 2 | southbound | CTRL         | Private (MessageServer 1376/3101/3102) |
+| 1 | southbound | CTRL         | Private (MessageServer 1376/3101/3102) |

@@ -4,6 +4,7 @@ variable "node_tags" { type = map(map(string)) }
 variable "instance_type_hints" { type = map(string) }
 variable "subnet_ids" { type = map(string) }
 variable "security_group_ids" { type = map(string) }
+variable "icmp_internal_security_group_id" { type = string }
 variable "eip_allocation_ids" { type = map(string) }
 variable "eip_public_ips" {
   type    = map(string)
@@ -16,6 +17,8 @@ variable "allow_node_replace" { type = bool }
 
 locals {
   nodes_by_id = { for n in var.resolved.nodes : n.id => n }
+
+  icmp_internal_roles = ["MGMT", "CTRL"]
 
   primary_iface = {
     for id, n in local.nodes_by_id : id => [for i in n.interfaces : i if i.pos == 0][0]
@@ -33,19 +36,45 @@ locals {
     ]) : pair.key => pair
   }
 
-  root_gb = {
+  sizing_root_gb = {
     for id, n in local.nodes_by_id : id => try([
       for s in n.sizing.storage : s.gb if s.name == "root"
     ][0], try(n.sizing.storage[0].gb, 80))
+  }
+
+  # EC2 rejects a root volume smaller than the AMI's root snapshot.
+  ami_root_gb = {
+    for ami_id, ami in data.aws_ami.node : ami_id => try(tonumber([
+      for b in ami.block_device_mappings : b.ebs.volume_size if b.device_name == ami.root_device_name
+    ][0]), 0)
+  }
+
+  root_gb = {
+    for id, n in local.nodes_by_id : id => max(
+      local.sizing_root_gb[id],
+      local.ami_root_gb[n.image_ref.identifier]
+    )
+  }
+}
+
+data "aws_ami" "node" {
+  for_each = toset([for n in local.nodes_by_id : n.image_ref.identifier])
+
+  filter {
+    name   = "image-id"
+    values = [each.key]
   }
 }
 
 resource "aws_network_interface" "primary" {
   for_each = local.nodes_by_id
 
-  subnet_id       = var.subnet_ids[local.primary_iface[each.key].network]
-  private_ips     = [local.primary_iface[each.key].static_ip]
-  security_groups = [var.security_group_ids[each.value.component_type]]
+  subnet_id   = var.subnet_ids[local.primary_iface[each.key].network]
+  private_ips = [local.primary_iface[each.key].static_ip]
+  security_groups = concat(
+    [var.security_group_ids[each.value.component_type]],
+    contains(local.icmp_internal_roles, local.primary_iface[each.key].role) ? [var.icmp_internal_security_group_id] : []
+  )
 
   tags = merge(try(var.node_tags[each.key], {}), {
     Name               = "${var.deployment_name}-${each.key}-${local.primary_iface[each.key].name}"
@@ -58,9 +87,12 @@ resource "aws_network_interface" "primary" {
 resource "aws_network_interface" "extra" {
   for_each = local.extra_ifaces
 
-  subnet_id       = var.subnet_ids[each.value.iface.network]
-  private_ips     = [each.value.iface.static_ip]
-  security_groups = [var.security_group_ids[local.nodes_by_id[each.value.node_id].component_type]]
+  subnet_id   = var.subnet_ids[each.value.iface.network]
+  private_ips = [each.value.iface.static_ip]
+  security_groups = concat(
+    [var.security_group_ids[local.nodes_by_id[each.value.node_id].component_type]],
+    contains(local.icmp_internal_roles, each.value.iface.role) ? [var.icmp_internal_security_group_id] : []
+  )
 
   tags = merge(try(var.node_tags[each.value.node_id], {}), {
     Name               = "${var.deployment_name}-${each.value.node_id}-${each.value.iface.name}"
@@ -70,16 +102,39 @@ resource "aws_network_interface" "extra" {
   })
 }
 
+# Every ENI is attached at launch so the guest sees all interfaces during its
+# first network configuration; ENIs hot-attached after boot stay unconfigured.
+resource "aws_launch_template" "node" {
+  for_each = local.nodes_by_id
+
+  name = "${var.deployment_name}-${each.key}"
+
+  dynamic "network_interfaces" {
+    for_each = { for iface in each.value.interfaces : tostring(iface.pos) => iface }
+    content {
+      device_index = network_interfaces.value.pos
+      network_interface_id = (
+        network_interfaces.value.pos == 0
+        ? aws_network_interface.primary[each.key].id
+        : aws_network_interface.extra["${each.key}|${network_interfaces.value.pos}"].id
+      )
+    }
+  }
+
+  tags = merge(try(var.node_tags[each.key], {}), {
+    Name = "${var.deployment_name}-${each.key}"
+  })
+}
+
 resource "aws_instance" "node" {
   for_each = local.nodes_by_id
 
-  ami               = each.value.image_ref.identifier
-  instance_type     = lookup(var.instance_type_hints, each.key, "c5.xlarge")
-  availability_zone = var.zone
+  ami           = each.value.image_ref.identifier
+  instance_type = lookup(var.instance_type_hints, each.key, "c5.xlarge")
 
-  network_interface {
-    device_index         = 0
-    network_interface_id = aws_network_interface.primary[each.key].id
+  launch_template {
+    id      = aws_launch_template.node[each.key].id
+    version = aws_launch_template.node[each.key].latest_version
   }
 
   root_block_device {
@@ -97,18 +152,22 @@ resource "aws_instance" "node" {
   })
 
   # prevent_destroy is a literal (OpenTofu/TF limitation). See docs/lifecycle.md.
+  # launch_template is launch-time only; ignoring it keeps instances created
+  # before launch templates (attachment-based ENIs) from being replaced.
   lifecycle {
-    prevent_destroy = true
-    ignore_changes  = [user_data, user_data_base64]
+    prevent_destroy = false
+    ignore_changes  = [user_data, user_data_base64, launch_template]
   }
 }
 
-resource "aws_network_interface_attachment" "extra" {
-  for_each = local.extra_ifaces
+# Deployments created before launch templates tracked hot-attached ENIs here.
+# Forget them without detaching; the ENIs stay attached to their instances.
+removed {
+  from = aws_network_interface_attachment.extra
 
-  instance_id          = aws_instance.node[each.value.node_id].id
-  network_interface_id = aws_network_interface.extra[each.key].id
-  device_index         = each.value.iface.pos
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "aws_eip_association" "mgmt" {

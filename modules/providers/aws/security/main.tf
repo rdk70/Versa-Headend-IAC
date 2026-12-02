@@ -145,6 +145,35 @@ resource "aws_security_group_rule" "egress_all" {
   description       = "Allow all egress"
 }
 
+data "aws_vpc" "this" {
+  id = var.vpc_id
+}
+
+# Attached only to MGMT/CTRL interfaces (see compute module); WAN stays unchanged.
+resource "aws_security_group" "icmp_internal" {
+  name        = "${var.deployment_name}-sg-icmp-internal"
+  description = "ICMP from instances in the VPC (MGMT and CTRL interfaces)"
+  vpc_id      = var.vpc_id
+
+  tags = merge(var.tags, {
+    Name = "${var.deployment_name}-sg-icmp-internal"
+  })
+}
+
+resource "aws_security_group_rule" "icmp_internal" {
+  type              = "ingress"
+  security_group_id = aws_security_group.icmp_internal.id
+  from_port         = -1
+  to_port           = -1
+  protocol          = "icmp"
+  cidr_blocks       = [for a in data.aws_vpc.this.cidr_block_associations : a.cidr_block]
+  description       = "ICMP from VPC"
+}
+
+output "icmp_internal_security_group_id" {
+  value = aws_security_group.icmp_internal.id
+}
+
 output "security_group_ids" {
   value = { for k, sg in aws_security_group.component : k => sg.id }
 }

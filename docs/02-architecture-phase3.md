@@ -179,7 +179,7 @@ Emitted by `modules/core` after all static validation and logical→physical res
   ],
   "nodes": [
     {
-      "id": "dir-primary-1",
+      "id": "dir-pri-1",
       "component_type": "director",
       "app_role": "director",
       "arbiter": false,
@@ -195,14 +195,18 @@ Emitted by `modules/core` after all static validation and logical→physical res
       ],
       "dependency_order": 10
     }
-    // ...Controllers show vni-0/0=CTRL, vni-0/1=WAN1 (DR-7); Hub Controllers show vni-0/0=WAN1 (DR-7)
+    // Layouts: docs/03-interface-layout.md.
+    // Controller/Service-VNF: vni-0/0=CTRL (pos 1), vni-0/1=WAN1 (pos 2).
+    // Hub/SASE 3-if: vni-0/0=WAN1 (pos 1), vni-0/1=LAN1 (pos 3; pos 2 unused).
+    // Hub 4-if: vni-0/0=WAN1, vni-0/1=WAN2 (pos 2), vni-0/2=LAN1 (pos 3).
+    // VMS: eth0=MGMT (pos 0), eth1=CTRL southbound (pos 1). No WAN NIC, not a public endpoint.
   ],
   "security_flows": [ /* the §13 rows, resolved to concrete CIDRs/SG refs at provision time */ ],
-  "public_endpoints": [ { "node": "dir-primary-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" } ],
+  "public_endpoints": [ { "node": "dir-pri-1", "interface": "eth0", "port": 443, "mechanism": "direct_ip" } ],
   "admin_access": {
     "ssh_public_enabled": false, "admin_cidrs": [],
     "ansible_runner_cidrs": ["10.99.0.0/24"],
-    "primary_director": "dir-primary-1",
+    "primary_director": "dir-pri-1",
     "ssh_username": "admin"                         // password NEVER present here
   },
   "capacity_requirements": [
@@ -241,9 +245,9 @@ Emitted by each provider layer; consumed only by `modules/core/manifest`. Repres
   "schema_version": "1.0",
   "nodes": [
     {
-      "id": "dir-primary-1",
+      "id": "dir-pri-1",
       "instance_id": "i-0abc123",
-      "hostname": "hq-dir-primary-1",
+      "hostname": "hq-dir-pri-1",
       "mgmt_address": "10.10.0.11",
       "placement": { "region": "us-east-1", "zone": "us-east-1a" },
       "interfaces": [
@@ -255,7 +259,7 @@ Emitted by each provider layer; consumed only by `modules/core/manifest`. Repres
   ],
   "networks":     [ { "role": "MGMT", "network_id": "subnet-0mgmt", "route_table_id": "rtb-0", "ownership": "create" } ],
   "connectivity": [ { "type": "transit_gateway", "id": "tgw-0", "owner": "this_deployment" } ],
-  "public_endpoints": [ { "node": "dir-primary-1", "public_ip": "52.1.2.3", "port": 443 } ]
+  "public_endpoints": [ { "node": "dir-pri-1", "public_ip": "52.1.2.3", "port": 443 } ]
 }
 ```
 
@@ -307,7 +311,7 @@ Representative `profile.schema.json` (JSON Schema 2020‑12, abridged to key str
     "version": { "type": "string" },
     "description": { "type": "string" },
     "custom": { "type": "boolean", "default": false },
-    "release_applicability": { "type": "array", "items": { "enum": ["22.1","23.1"] } },
+    "release_applicability": { "type": "array", "items": { "enum": ["23.1"] } },
     "provider_restrictions": { "type": "array", "items": { "type": "string" } },   // empty = all
     "fips_capable": { "type": "boolean" },
     "sites": {
@@ -440,10 +444,10 @@ Two tiers (§36): **blocking** (fails `plan`/`apply`; used for known‑invalid/u
 
 | ID | Rule | Source | Layer |
 |---|---|---|---|
-| BR‑01 | Director count within release max (22.1 ≤2; 23.1 ≤4 members + ≤1 arbiter) | DR‑1 | core |
+| BR‑01 | `release_family` is 23.1. Director count ≤4 members + ≤1 arbiter. Concerto images are 13.1; VMS images are 5.3 | DR‑1 | core |
 | BR‑02 | Concerto cluster ≤9 (≤4P + ≤4S + ≤1 arbiter); valid PSA/all‑primary shape | C‑11 | core |
 | BR‑03 | Analytics ≤4 analytics + ≤2 search + ≤8 log‑forwarders **per site**; ≤2 sites (≤28 total) | DR‑16 | core |
-| BR‑04 | Interface layout matches role: Controller/Service‑VNF `vni-0/0`=CTRL,`vni-0/1`=WAN1; Hub `vni-0/0`=WAN1, `vni-0/2` only if `vni-0/1`=WAN2; ≥1 LAN on Hub; **Pos order exact** | DR‑7 | core |
+| BR‑04 | Interface Pos order matches `docs/03-interface-layout.md`. Controller/Service‑VNF: pos 0 `eth0`=MGMT, pos 1 `vni-0/0`=CTRL, pos 2 `vni-0/1`=WAN1. Hub and SASE 3‑if: pos 0 MGMT, pos 1 `vni-0/0`=WAN1, pos 3 `vni-0/1`=LAN1 (pos 2 unused). Hub 4‑if: pos 2 `vni-0/1`=WAN2 and pos 3 `vni-0/2`=LAN1; `vni-0/2` only when `vni-0/1`=WAN2; Hub has ≥1 LAN. VMS: pos 0 mgmt=MGMT, pos 1 southbound=CTRL (no WAN, no public NIC). Director `eth0`=MGMT, `eth1`=CTRL. Analytics `eth0`=MGMT, `eth1`=CTRL. **Pos order exact** | DR‑7 / DR‑12 / DR‑14 | core |
 | BR‑05 | FIPS naming: if `fips_mode` true, Director/Analytics/Concerto image names contain `fips`; if false, none do (VMS/VOS exempt) | DR‑4/13 | core |
 | BR‑06 | Every profile‑required logical site present in `site_mapping` | §14 | core |
 | BR‑07 | Redundant cluster members not co‑located in one failure domain | §14 | core |
@@ -539,7 +543,7 @@ Two tiers (§36): **blocking** (fails `plan`/`apply`; used for known‑invalid/u
   },
   "ansible_access": {
     "path": "runner -> primary_director -> other_components",     // §24
-    "primary_director": "dir-primary-1",
+    "primary_director": "dir-pri-1",
     "primary_director_mgmt_address": "10.10.0.11",
     "ssh_username": "admin",                                       // NO password
     "runner_source_cidrs": ["10.99.0.0/24"],
@@ -548,12 +552,12 @@ Two tiers (§36): **blocking** (fails `plan`/`apply`; used for known‑invalid/u
   },
   "nodes": [
     {
-      "id": "dir-primary-1",
+      "id": "dir-pri-1",
       "component_type": "director", "component_role": "director",
       "analytics_personality": null, "arbiter": false,
       "cluster": { "id": "dir-cluster-1", "role": "primary" },
       "dependency_order": 10,
-      "hostname": "hq-dir-primary-1", "instance_id": "i-0abc123",
+      "hostname": "hq-dir-pri-1", "instance_id": "i-0abc123",
       "site": "primary", "failure_domain": "fd-a",
       "physical": { "region": "us-east-1", "zone": "us-east-1a" },
       "mgmt_address": "10.10.0.11",
@@ -572,7 +576,7 @@ Two tiers (§36): **blocking** (fails `plan`/`apply`; used for known‑invalid/u
     // ...one entry per node; VOS nodes carry component_role controller|hub_controller|service_vnf from the SAME image
   ],
   "connectivity": [ { "type": "transit_gateway", "id": "tgw-0", "owner": "this_deployment" } ],
-  "public_endpoints": [ { "node": "dir-primary-1", "public_ip": "52.1.2.3", "port": 443 } ],
+  "public_endpoints": [ { "node": "dir-pri-1", "public_ip": "52.1.2.3", "port": 443 } ],
   "custom_profile_warning": null                                  // set + prominent when profile.custom = true
 }
 ```

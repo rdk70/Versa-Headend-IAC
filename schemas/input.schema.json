@@ -75,7 +75,6 @@
     },
     "release_family": {
       "enum": [
-        "22.1",
         "23.1"
       ]
     },
@@ -198,6 +197,7 @@
           "service_vnf",
           "controller",
           "hub_controller",
+          "sase_gateway",
           "vms"
         ]
       },

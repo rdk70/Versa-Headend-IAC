@@ -41,7 +41,7 @@ Credentials and images are always operator-supplied; never commit state or secre
 |---|---|
 | `lab-single-site` | Profile **v1.1.0** includes **VMS** (1 node for lab per DR-15). HA VMS still requires ≥3 nodes in other profiles. |
 | `prod-ha-single-site` | Added in Phase 7: single-site HA footprint (Director pair, analytics+search, 2× controller, Concerto pair, 3× VMS). Dual-site catalog entries remain **future**. |
-| Node IDs | Topology resolver: standalone lab keeps `dir-primary-1` style; HA uses `dir-primary-1` / `dir-secondary-1` (and `ana-analytics-…` / `ana-search-…`) so peers do not collide. |
+| Node IDs | Topology resolver: standalone lab keeps `dir-pri-1` style; HA uses `dir-pri-1` / `dir-sec-1` (and `ana-analytics-…` / `ana-search-…`) so peers do not collide. |
 | Input `gateway` | Optional on `networks.*` in `input.schema.json` (on-prem/hypervisor); also on `resolved`. |
 | OCI capabilities | `availability_domain` and `fault_domain` allowed in `capabilities.schema.json` placement enums. |
 | Concerto disk (sizing) | `profiles/sizing/250-cpe.json` Concerto root disk bumped to **256 GB** after Azure lab image size. |

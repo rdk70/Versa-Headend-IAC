@@ -40,7 +40,7 @@ Component summary:
 {{/each}}
 
 <!-- Validation reminder (enforced upstream, shown for the reviewer):
-     Director ≤2 (22.1) / ≤4+arbiter (23.1); Concerto ≤9 (4P+4S+1A);
+     Release 23.1 only. Director ≤4 members + ≤1 arbiter; Concerto 13.1 ≤9 (4P+4S+1A);
      Analytics ≤4 analytics + ≤2 search + ≤8 log-forwarders per site, ≤2 sites (≤28 total);
      VMS 1 (lab) or ≥3 (HA). -->
 

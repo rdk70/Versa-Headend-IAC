@@ -1,7 +1,9 @@
 # Versa Networks Headend IaC — Phase 1 & 2 Deliverable
 ### Research, Source Inventory, and Requirements Model (No code)
 
-**Document status:** Draft for review · **Scope:** Phase 1 (research/source inventory) and Phase 2 (requirements/clarification) only · **Prepared by:** IaC architecture (research phase) · **Date basis:** Research conducted mid‑July 2026 against live `docs.versa-networks.com`.
+**Document status:** Superseded historical research. **Release 22.1, including 22.1.4, is out of scope.** Do not use this file for supported versions. Supported versions are release **23.1**, Concerto **13.1**, and VMS **5.3** (`docs/01-requirements-rev2.md`).
+
+**Original status:** Draft for review · **Scope:** Phase 1 (research/source inventory) and Phase 2 (requirements/clarification) only · **Prepared by:** IaC architecture (research phase) · **Date basis:** Research conducted mid‑July 2026 against live `docs.versa-networks.com`.
 
 ---
 

@@ -104,11 +104,11 @@ locals {
     )
   ]
 
-  # BR-01
+  # BR-01 — release family is 23.1 only (≤4 Director members + ≤1 arbiter).
   br01_ok = (
-    var.release_family == "22.1"
-    ? length(local.director_members) <= 2 && length(local.director_arbiters) == 0
-    : length(local.director_members) <= 4 && length(local.director_arbiters) <= 1
+    var.release_family == "23.1"
+    && length(local.director_members) <= 4
+    && length(local.director_arbiters) <= 1
   )
 
   # BR-02
@@ -161,10 +161,17 @@ locals {
   create_ok = length(local.create_nets) == 0 || var.capabilities.network.can_create
 
   # Missing images for declared components
+  image_fallback = {
+    director_arbiter = "director"
+    concerto_arbiter = "concerto"
+    hub_controller   = "controller"
+    service_vnf      = "controller"
+    sase_gateway     = "controller"
+  }
   needed_image_types = distinct([for c in local.expanded : c.component_type])
   missing_images = [
     for t in local.needed_image_types : t
-    if !contains(keys(var.images), t)
+    if !contains(keys(var.images), t) && !contains(keys(var.images), lookup(local.image_fallback, t, t))
   ]
 
   # CIDR present for create
@@ -202,7 +209,7 @@ resource "terraform_data" "blocking_rules" {
   lifecycle {
     precondition {
       condition     = local.br01_ok
-      error_message = "BR-01: Director count exceeds release maximum (22.1 ≤2; 23.1 ≤4 members + ≤1 arbiter)."
+      error_message = "BR-01: release_family must be 23.1, with at most 4 Director members and 1 arbiter."
     }
     precondition {
       condition     = local.br02_ok
