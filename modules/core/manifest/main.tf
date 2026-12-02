@@ -33,6 +33,11 @@ locals {
   generated_at = timestamp()
 
   prov_nodes = { for n in var.provisioned.nodes : n.id => n }
+  prov_ifaces = {
+    for id, n in local.prov_nodes : id => {
+      for i in n.interfaces : i.name => i
+    }
+  }
 
   primary_director = var.resolved.admin_access.primary_director
   primary_mgmt = coalesce(
@@ -74,7 +79,7 @@ locals {
   ]
 
   manifest = {
-    schema_version = "1.0"
+    schema_version = "1.1"
     deployment = {
       name               = var.resolved.deployment.name
       environment_type   = var.resolved.deployment.environment_type
@@ -114,16 +119,18 @@ locals {
           try(local.prov_nodes[n.id].mgmt_address, null),
           [for i in n.interfaces : i.static_ip if i.role == "MGMT"][0]
         )
-        interfaces = try(local.prov_nodes[n.id].interfaces, [
+        interfaces = [
           for i in n.interfaces : {
-            name       = i.name
-            role       = i.role
-            private_ip = i.static_ip
-            public_ip  = null
-            nat        = null
-            network_id = "pending"
+            pos         = i.pos
+            name        = i.name
+            role        = i.role
+            private_ip  = coalesce(try(local.prov_ifaces[n.id][i.name].private_ip, null), i.static_ip)
+            public_ip   = try(local.prov_ifaces[n.id][i.name].public_ip, null)
+            mac_address = try(local.prov_ifaces[n.id][i.name].mac_address, null)
+            nat         = try(local.prov_ifaces[n.id][i.name].nat, null)
+            network_id  = try(local.prov_ifaces[n.id][i.name].network_id, "pending")
           }
-        ])
+        ]
         public_addresses = compact([
           for i in try(local.prov_nodes[n.id].interfaces, []) : i.public_ip
           if try(i.public_ip, null) != null
@@ -143,6 +150,17 @@ locals {
           # Planned static MGMT IP (resolved); ansible_host may be DHCP until Ansible applies this.
           versa_planned_mgmt_ip = [for i in n.interfaces : i.static_ip if i.role == "MGMT"][0]
         }
+      }
+    ]
+    networks = [
+      for net in var.resolved.networks : {
+        role          = net.role
+        site          = net.site
+        ownership     = net.ownership
+        public        = net.public
+        cidr          = try(net.cidr, null)
+        prefix_length = try(net.cidr, null) != null ? tonumber(split("/", net.cidr)[1]) : null
+        gateway       = try(net.gateway, null)
       }
     ]
     connectivity           = try(var.provisioned.connectivity, [])

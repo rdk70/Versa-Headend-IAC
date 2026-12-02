@@ -10,6 +10,14 @@ variable "eip_public_ips" {
   type    = map(string)
   default = {}
 }
+variable "controller_wan_allocation_ids" {
+  type    = map(string)
+  default = {}
+}
+variable "controller_wan_public_ips" {
+  type    = map(string)
+  default = {}
+}
 variable "deployment_name" { type = string }
 variable "zone" { type = string }
 variable "region" { type = string }
@@ -178,6 +186,14 @@ resource "aws_eip_association" "mgmt" {
   private_ip_address   = local.primary_iface[each.key].static_ip
 }
 
+resource "aws_eip_association" "controller_wan" {
+  for_each = var.controller_wan_allocation_ids
+
+  allocation_id        = each.value
+  network_interface_id = aws_network_interface.extra[each.key].id
+  private_ip_address   = local.extra_ifaces[each.key].iface.static_ip
+}
+
 locals {
   provisioned_nodes = [
     for id, n in local.nodes_by_id : {
@@ -192,21 +208,23 @@ locals {
         zone   = var.zone
       }
       interfaces = [
-        for iface in n.interfaces : merge(
-          {
-            name       = iface.name
-            role       = iface.role
-            private_ip = iface.static_ip
-            network_id = var.subnet_ids[iface.network]
-          },
-          {
-            public_ip = (
-              iface.pos == 0 && contains(keys(var.eip_public_ips), id)
-              ? var.eip_public_ips[id]
-              : null
-            )
-          }
-        )
+        for iface in n.interfaces : {
+          pos        = iface.pos
+          name       = iface.name
+          role       = iface.role
+          private_ip = iface.static_ip
+          network_id = var.subnet_ids[iface.network]
+          mac_address = (
+            iface.pos == 0
+            ? aws_network_interface.primary[id].mac_address
+            : aws_network_interface.extra["${id}|${iface.pos}"].mac_address
+          )
+          public_ip = (
+            iface.pos == 0 && contains(keys(var.eip_public_ips), id) ? var.eip_public_ips[id] :
+            contains(keys(var.controller_wan_public_ips), "${id}|${iface.pos}") ? var.controller_wan_public_ips["${id}|${iface.pos}"] :
+            null
+          )
+        }
       ]
       security_control_ids = [var.security_group_ids[n.component_type]]
     }

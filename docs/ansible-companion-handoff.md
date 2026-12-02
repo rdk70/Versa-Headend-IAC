@@ -10,7 +10,7 @@ After a successful apply, the repo root contains `out/<deployment_name>/`:
 
 | File | What it is |
 |---|---|
-| `manifest.json` | The contract. JSON Schema `schemas/manifest.schema.json` (Draft 2020-12). `additionalProperties: false`. A password, key, or token field is invalid. |
+| `manifest.json` | The contract. `schema_version` **1.1**. JSON Schema `schemas/manifest.schema.json` in this repo (Draft 2020-12). Do not validate it with the schema from Git tag `v1.0.0`: that schema has no `networks`, no `sase_gateway`, and no `vms_personality`. |
 | `manifest.yaml` | The same object as YAML. |
 | `inventory.ini` | Ansible inventory generated from the manifest. `ansible_user=admin`. |
 | `report.md` | Human review. No secrets. |
@@ -182,7 +182,11 @@ These are the addresses this deployment will write into the manifest. After appl
 | `ctrl-sec-1` | `10.21.0.25` | `10.21.1.25` | `10.21.2.14` | |
 | `sase-1` | `10.21.0.26` | | `10.21.2.15` | `10.21.3.11` |
 
-Public IPv4 addresses do not exist until apply. They are on `interfaces[].public_ip` and in `public_endpoints`. HTTPS 443 is published on the management NIC of every Director (including the arbiter), both Analytics nodes, and every Concerto node (including the arbiter). Controllers, Service VNFs, and the SASE Gateway get a public address on their WAN NIC, not on 443.
+Public IPv4 addresses do not exist until apply. They are on `interfaces[].public_ip`. HTTPS 443 is published on the management NIC of every Director (including the arbiter), both Analytics nodes, and every Concerto node (including the arbiter). Each Controller WAN NIC (`vni-0/1`) gets its own public address so branches can reach it. Service VNF and SASE WAN NICs do not get a public address yet.
+
+`networks[]` on the manifest has `cidr`, `prefix_length`, and `gateway` for each role. Use that instead of typing the prefix into inventory.
+
+`interfaces[].pos` is the device index. `interfaces[].mac_address` is the hypervisor MAC, filled in after apply.
 
 ## Interfaces inside the guest
 
