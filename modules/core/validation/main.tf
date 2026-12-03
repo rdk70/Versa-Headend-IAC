@@ -5,7 +5,15 @@ variable "environment_type" { type = string }
 variable "release_family" { type = string }
 variable "fips_mode" { type = bool }
 variable "site_mapping" { type = map(any) }
-variable "networks" { type = map(any) }
+variable "networks" {
+  type = map(object({
+    ownership    = string
+    cidr         = optional(string)
+    existing_ref = optional(string)
+    public       = optional(bool)
+    gateway      = optional(string)
+  }))
+}
 variable "images" { type = map(any) }
 variable "public_exposure" { type = any }
 variable "ansible_runner_cidrs" { type = list(string) }

@@ -61,7 +61,13 @@ variable "site_mapping" {
 }
 
 variable "networks" {
-  type    = map(any)
+  type = map(object({
+    ownership    = string
+    cidr         = optional(string)
+    existing_ref = optional(string)
+    public       = optional(bool)
+    gateway      = optional(string)
+  }))
   default = {}
 }
 
