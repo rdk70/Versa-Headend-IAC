@@ -158,6 +158,42 @@
           },
           "storage_ref": {
             "type": "string"
+          },
+          "reserved_addresses": {
+            "type": "array",
+            "description": "Addresses reserved in a role subnet and attached to the first node of this component. host_index is a cidrhost() index; negative counts from the top.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "purpose",
+                "role",
+                "host_index"
+              ],
+              "properties": {
+                "purpose": {
+                  "enum": [
+                    "vms_elastic",
+                    "vms_ingress"
+                  ]
+                },
+                "role": {
+                  "enum": [
+                    "MGMT",
+                    "CTRL",
+                    "REPL",
+                    "WAN1",
+                    "WAN2",
+                    "LAN1",
+                    "LAN2",
+                    "DMZ"
+                  ]
+                },
+                "host_index": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "allOf": [

@@ -16,7 +16,7 @@ locals {
 resource "google_compute_firewall" "https_public" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["director", "director_arbiter", "analytics", "concerto", "concerto_arbiter"], t)
+    if contains(["director", "director_arbiter", "concerto", "concerto_arbiter"], t)
   }
 
   name    = "${var.deployment_name}-fw-https-${each.key}"

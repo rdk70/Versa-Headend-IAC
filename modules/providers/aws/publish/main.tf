@@ -9,8 +9,10 @@ locals {
     pe.node => pe
   }
 
-  # Controller WAN must be reachable from branches on the Internet.
-  # Keyed by node id and interface pos so the address lands on that ENI.
+  # Controller and SASE Gateway WAN must be reachable from branches.
+  # Service VNF WAN stays private. Keyed by node id and interface pos
+  # so the address lands on that ENI. The resource name stays
+  # controller_wan so existing Controller addresses are not replaced.
   controller_wan = {
     for pair in flatten([
       for n in var.resolved.nodes : [
@@ -19,7 +21,7 @@ locals {
           node       = n.id
           pos        = iface.pos
           private_ip = iface.static_ip
-        } if n.component_type == "controller" && iface.role == "WAN1"
+        } if contains(["controller", "sase_gateway"], n.component_type) && iface.role == "WAN1"
       ]
     ]) : pair.key => pair
   }

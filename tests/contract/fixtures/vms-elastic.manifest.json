@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.2",
+  "deployment": {
+    "name": "hq-ha-lab",
+    "environment_type": "aws",
+    "admin_boundary_ref": "111122223333",
+    "profile": { "name": "prod-ha-single-site", "version": "1.1.0", "custom": false },
+    "release_family": "23.1",
+    "fips_mode": true,
+    "generated_at": "2026-12-02T00:00:00Z"
+  },
+  "ansible_access": {
+    "path": "runner -> primary_director -> other_components",
+    "primary_director": "dir-pri-1",
+    "primary_director_mgmt_address": "10.21.0.11",
+    "ssh_username": "admin",
+    "runner_source_cidrs": ["10.99.0.0/24"],
+    "components_reachable_only_via_primary_director": ["vms-control-pri-1"],
+    "bastion_or_proxy": null
+  },
+  "nodes": [
+    {
+      "id": "vms-control-pri-1",
+      "component_type": "vms",
+      "component_role": "vms",
+      "analytics_personality": null,
+      "vms_personality": "control",
+      "arbiter": false,
+      "cluster": { "id": "vms-cluster-1", "role": "member" },
+      "dependency_order": 40,
+      "hostname": "hq-ha-lab-vms-control-pri-1",
+      "instance_id": "i-0vmsctrl001",
+      "site": "primary",
+      "failure_domain": "fd-a",
+      "physical": { "region": "us-east-1", "zone": "us-east-1a" },
+      "mgmt_address": "10.21.0.19",
+      "interfaces": [
+        {
+          "pos": 0,
+          "name": "eth0",
+          "role": "MGMT",
+          "private_ip": "10.21.0.19",
+          "public_ip": null,
+          "mac_address": null,
+          "nat": null,
+          "network_id": "subnet-mgmt",
+          "secondary_ips": []
+        },
+        {
+          "pos": 1,
+          "name": "eth1",
+          "role": "CTRL",
+          "private_ip": "10.21.1.19",
+          "public_ip": null,
+          "mac_address": "0e:ff:e2:85:27:8f",
+          "nat": null,
+          "network_id": "subnet-ctrl",
+          "secondary_ips": [
+            { "ip": "10.21.1.254", "purpose": "vms_elastic" }
+          ]
+        }
+      ],
+      "public_addresses": [],
+      "image": {
+        "component_type": "vms",
+        "release_family": "23.1",
+        "identifier": "ami-00000000000000005",
+        "format": "ami",
+        "version": "5.3.1",
+        "fips": true
+      },
+      "resource_profile": { "cpu": 8, "memory_gb": 16, "storage_gb": 512 },
+      "security_control_ids": ["sg-0vms"],
+      "ownership_mode": "create",
+      "ansible_groups": ["vms", "vms_control", "site_primary"],
+      "ansible_host_vars": { "versa_role": "vms", "cluster_role": "member" }
+    }
+  ],
+  "networks": [
+    {
+      "role": "CTRL",
+      "site": "primary",
+      "ownership": "create",
+      "public": true,
+      "cidr": "10.21.1.0/24",
+      "prefix_length": 24,
+      "gateway": "10.21.1.1"
+    }
+  ],
+  "connectivity": [],
+  "public_endpoints": [],
+  "custom_profile_warning": null
+}

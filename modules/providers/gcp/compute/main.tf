@@ -80,6 +80,8 @@ resource "google_compute_instance" "node" {
     for_each = local.ifaces_sorted[each.key]
     content {
       subnetwork = var.subnet_self_links[network_interface.value.network]
+      # Secondary reserved addresses are emitted on the manifest. Attaching them
+      # on GCP is not implemented; a VPC will not deliver VRRP to this NIC.
       network_ip = network_interface.value.static_ip
 
       dynamic "access_config" {

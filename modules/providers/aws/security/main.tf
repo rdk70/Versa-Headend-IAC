@@ -23,11 +23,11 @@ resource "aws_security_group" "component" {
   })
 }
 
-# HTTPS 443 public on Director / Analytics / Concerto MGMT (when published)
+# HTTPS 443 public on Director / Concerto MGMT (when published). Analytics stays private.
 resource "aws_security_group_rule" "https_public" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["director", "director_arbiter", "analytics", "concerto", "concerto_arbiter"], t)
+    if contains(["director", "director_arbiter", "concerto", "concerto_arbiter"], t)
   }
 
   type              = "ingress"

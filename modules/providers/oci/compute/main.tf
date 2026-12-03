@@ -96,9 +96,11 @@ resource "oci_core_instance" "node" {
   }
 
   create_vnic_details {
-    subnet_id        = var.subnet_ids[local.primary_iface[each.key].network]
-    display_name     = "${each.key}-nic0"
-    hostname_label   = substr(replace(each.key, "/[^a-zA-Z0-9]/", ""), 0, 63)
+    subnet_id      = var.subnet_ids[local.primary_iface[each.key].network]
+    display_name   = "${each.key}-nic0"
+    hostname_label = substr(replace(each.key, "/[^a-zA-Z0-9]/", ""), 0, 63)
+    # Secondary reserved addresses are emitted on the manifest. Attaching them
+    # on OCI is not implemented; a VCN will not deliver VRRP to this VNIC.
     private_ip       = local.primary_iface[each.key].static_ip
     assign_public_ip = contains(local.needs_public, each.key)
     nsg_ids          = [var.nsg_ids[each.value.component_type]]

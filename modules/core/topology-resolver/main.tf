@@ -156,6 +156,8 @@ locals {
           ? i + 1
           : 1
         )
+        # One reservation per component entry, on its first node.
+        reserved_addresses = i == 0 ? try(c.reserved_addresses, []) : []
         short = (
           c.component_type == "director" || c.component_type == "director_arbiter" ? "dir" :
           c.component_type == "analytics" ? "ana" :
@@ -186,9 +188,8 @@ locals {
   }
 
   https_public = {
-    director  = try(var.public_exposure.director_https_public, false)
-    analytics = try(var.public_exposure.analytics_https_public, try(var.public_exposure.director_https_public, false))
-    concerto  = try(var.public_exposure.concerto_https_public, false)
+    director = try(var.public_exposure.director_https_public, false)
+    concerto = try(var.public_exposure.concerto_https_public, false)
   }
 
   # Resolve interface layout key per node
@@ -257,16 +258,13 @@ locals {
           network   = "${iface.role}@${n.site}"
           public = (
             iface.role == "MGMT" && contains(["director", "director_arbiter"], n.component_type) ? local.https_public.director :
-            iface.role == "MGMT" && n.component_type == "analytics" ? local.https_public.analytics :
             iface.role == "MGMT" && contains(["concerto", "concerto_arbiter"], n.component_type) ? local.https_public.concerto :
-            iface.role == "WAN1"
+            iface.role == "WAN1" && n.component_type != "service_vnf"
           )
           publish_mechanism = (
-            (iface.role == "MGMT" && contains(["director", "director_arbiter", "analytics", "concerto", "concerto_arbiter"], n.component_type) && (
-              (contains(["director", "director_arbiter"], n.component_type) && local.https_public.director) ||
-              (n.component_type == "analytics" && local.https_public.analytics) ||
-              (contains(["concerto", "concerto_arbiter"], n.component_type) && local.https_public.concerto)
-            )) || iface.role == "WAN1"
+            (iface.role == "MGMT" && contains(["director", "director_arbiter"], n.component_type) && local.https_public.director) ||
+            (iface.role == "MGMT" && contains(["concerto", "concerto_arbiter"], n.component_type) && local.https_public.concerto) ||
+            (iface.role == "WAN1" && n.component_type != "service_vnf")
           ) ? "direct_ip" : null
         }
       ]
@@ -346,6 +344,13 @@ locals {
               address_mode = "static"
               static_ip    = local.assigned_ips["${id}|${iface.pos}"]
               public       = iface.public
+              secondary_ips = [
+                for r in try(n.reserved_addresses, []) : {
+                  ip      = cidrhost(local.network_by_key["${r.role}@${n.site}"].cidr, r.host_index)
+                  purpose = r.purpose
+                }
+                if r.role == iface.role && try(local.network_by_key["${r.role}@${n.site}"].cidr, null) != null
+              ]
             },
             iface.publish_mechanism != null ? { publish_mechanism = iface.publish_mechanism } : {}
           )

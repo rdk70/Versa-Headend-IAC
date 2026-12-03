@@ -46,7 +46,7 @@
 |---|---|---|---|---|
 | 0 | `eth0`    | —   | MGMT | Private |
 | 1 | `vni-0/0` | 0/0 | CTRL | Private |
-| 2 | `vni-0/1` | 0/1 | WAN1 | Public-capable |
+| 2 | `vni-0/1` | 0/1 | WAN1 | Private |
 
 ## Non-VOS roles (from Versa docs; see requirements rev2 §12)
 
@@ -60,7 +60,7 @@
 ### Analytics
 | Pos | Interface | Role | Exposure |
 |---|---|---|---|
-| 0 | `eth0` | MGMT      | 443/8443 public-capable; SSH private |
+| 0 | `eth0` | MGMT      | Private; SSH private |
 | 1 | `eth1` | CTRL/REPL | Private (cluster + replication + log ingest) |
 
 ### Concerto

@@ -19,6 +19,10 @@ provider "aws" {
   profile = var.aws_profile != "" ? var.aws_profile : null
   # Credentials: AWS SSO / shared config / env vars / instance profile.
   # Never put access keys in tfvars or this repo.
+  # Account automation stamps these keys after create. Leave them in place.
+  ignore_tags {
+    keys = ["CreatedBy", "CreatorRole", "Owner", "duration", "sourceIP"]
+  }
 }
 
 variable "aws_region" {
