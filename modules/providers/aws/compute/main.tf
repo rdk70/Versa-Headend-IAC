@@ -77,9 +77,10 @@ data "aws_ami" "node" {
 resource "aws_network_interface" "primary" {
   for_each = local.nodes_by_id
 
-  subnet_id = var.subnet_ids[local.primary_iface[each.key].network]
-  # First address stays the primary. Later addresses are secondary.
-  private_ips = concat(
+  subnet_id               = var.subnet_ids[local.primary_iface[each.key].network]
+  private_ip_list_enabled = true
+  # The first address is the primary. A change to it replaces the interface.
+  private_ip_list = concat(
     [local.primary_iface[each.key].static_ip],
     [for s in try(local.primary_iface[each.key].secondary_ips, []) : s.ip]
   )
@@ -94,14 +95,22 @@ resource "aws_network_interface" "primary" {
     "versa:iface"      = local.primary_iface[each.key].name
     "versa:iface_role" = local.primary_iface[each.key].role
   })
+
+  lifecycle {
+    postcondition {
+      condition     = self.private_ip == local.primary_iface[each.key].static_ip
+      error_message = "ENI ${each.key} ${local.primary_iface[each.key].name}: primary address is ${self.private_ip}, expected ${local.primary_iface[each.key].static_ip}."
+    }
+  }
 }
 
 resource "aws_network_interface" "extra" {
   for_each = local.extra_ifaces
 
-  subnet_id = var.subnet_ids[each.value.iface.network]
-  # First address stays the primary. Later addresses are secondary.
-  private_ips = concat(
+  subnet_id               = var.subnet_ids[each.value.iface.network]
+  private_ip_list_enabled = true
+  # The first address is the primary. A change to it replaces the interface.
+  private_ip_list = concat(
     [each.value.iface.static_ip],
     [for s in try(each.value.iface.secondary_ips, []) : s.ip]
   )
@@ -116,6 +125,13 @@ resource "aws_network_interface" "extra" {
     "versa:iface"      = each.value.iface.name
     "versa:iface_role" = each.value.iface.role
   })
+
+  lifecycle {
+    postcondition {
+      condition     = self.private_ip == each.value.iface.static_ip
+      error_message = "ENI ${each.value.node_id} ${each.value.iface.name}: primary address is ${self.private_ip}, expected ${each.value.iface.static_ip}."
+    }
+  }
 }
 
 # Every ENI is attached at launch so the guest sees all interfaces during its
@@ -217,10 +233,14 @@ locals {
       }
       interfaces = [
         for iface in n.interfaces : {
-          pos        = iface.pos
-          name       = iface.name
-          role       = iface.role
-          private_ip = iface.static_ip
+          pos  = iface.pos
+          name = iface.name
+          role = iface.role
+          private_ip = (
+            iface.pos == 0
+            ? aws_network_interface.primary[id].private_ip
+            : aws_network_interface.extra["${id}|${iface.pos}"].private_ip
+          )
           network_id = var.subnet_ids[iface.network]
           mac_address = (
             iface.pos == 0

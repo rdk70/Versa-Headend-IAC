@@ -478,6 +478,18 @@ locals {
       public        = true
       required      = true
     },
+    {
+      src_component = "branch"
+      src_net       = "WAN"
+      dst_component = "sase_gateway"
+      dst_net       = "WAN1"
+      proto         = "udp"
+      ports         = "4790,500,4500"
+      direction     = "inbound"
+      purpose       = "SD-WAN transport"
+      public        = true
+      required      = true
+    },
   ]
 
   capacity_requirements = concat(

@@ -91,7 +91,7 @@ resource "aws_security_group_rule" "headend_mesh" {
 resource "aws_security_group_rule" "controller_wan_udp" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["controller", "hub_controller"], t)
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
   }
 
   type              = "ingress"
@@ -106,7 +106,7 @@ resource "aws_security_group_rule" "controller_wan_udp" {
 resource "aws_security_group_rule" "controller_ike" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["controller", "hub_controller"], t)
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
   }
 
   type              = "ingress"
@@ -121,7 +121,7 @@ resource "aws_security_group_rule" "controller_ike" {
 resource "aws_security_group_rule" "controller_natt" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["controller", "hub_controller"], t)
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
   }
 
   type              = "ingress"
