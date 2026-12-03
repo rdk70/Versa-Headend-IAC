@@ -182,7 +182,7 @@ These are the addresses this deployment will write into the manifest. After appl
 | `ctrl-sec-1` | `10.21.0.25` | `10.21.1.25` | `10.21.2.14` | |
 | `sase-1` | `10.21.0.26` | | `10.21.2.15` | `10.21.3.11` |
 
-Public IPv4 addresses do not exist until apply. They are on `interfaces[].public_ip`. HTTPS 443 is published on the management NIC of every Director (including the arbiter), both Analytics nodes, and every Concerto node (including the arbiter). Each Controller WAN NIC (`vni-0/1`) gets its own public address so branches can reach it. Service VNF and SASE WAN NICs do not get a public address yet.
+Public IPv4 addresses do not exist until apply. They are on `interfaces[].public_ip`. HTTPS 443 is published on the management NIC of every Director (including the arbiter) and every Concerto node (including the arbiter). Analytics has no public address. Each Controller and the SASE Gateway WAN NIC gets its own public address so branches can reach it. Service VNF WAN stays private.
 
 `networks[]` on the manifest has `cidr`, `prefix_length`, and `gateway` for each role. Use that instead of typing the prefix into inventory.
 
@@ -211,9 +211,9 @@ Director has no third (DMZ) NIC. VMS has no third NIC. Service VNF has no LAN.
 
 ## What AWS already allows
 
-All TCP between component security groups inside the VPC. All egress. TCP 443 from the internet to Director, Director arbiter, Analytics, Concerto, and Concerto arbiter. TCP 22 from `ansible_runner_cidrs` to Directors only.
+All TCP between component security groups inside the VPC. All egress. TCP 443 from the internet to Director, Director arbiter, Concerto, and Concerto arbiter. TCP 22 from `ansible_runner_cidrs` to Directors only.
 
-UDP 4790, UDP 500, and UDP 4500 from the internet are open on the **Controller** security group only. They are not open on the Service VNF or SASE Gateway security groups. Those two still have a public WAN address. If branch traffic must hit them on those ports, that change belongs in this repo, not in a playbook.
+UDP 4790, UDP 500, and UDP 4500 from the internet are open on the **Controller** security group only. They are not open on the Service VNF or SASE Gateway security groups. The SASE Gateway has a public WAN address. The Service VNF does not. If branch traffic must hit the SASE Gateway on those ports, that change belongs in this repo, not in a playbook.
 
 ## Fields that matter on each manifest node
 

@@ -25,7 +25,7 @@ resource "azurerm_network_security_group" "component" {
 resource "azurerm_network_security_rule" "https_public" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["director", "director_arbiter", "analytics", "concerto", "concerto_arbiter"], t)
+    if contains(["director", "director_arbiter", "concerto", "concerto_arbiter"], t)
   }
 
   name                        = "https-public"

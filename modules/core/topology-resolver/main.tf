@@ -186,9 +186,8 @@ locals {
   }
 
   https_public = {
-    director  = try(var.public_exposure.director_https_public, false)
-    analytics = try(var.public_exposure.analytics_https_public, try(var.public_exposure.director_https_public, false))
-    concerto  = try(var.public_exposure.concerto_https_public, false)
+    director = try(var.public_exposure.director_https_public, false)
+    concerto = try(var.public_exposure.concerto_https_public, false)
   }
 
   # Resolve interface layout key per node
@@ -257,16 +256,13 @@ locals {
           network   = "${iface.role}@${n.site}"
           public = (
             iface.role == "MGMT" && contains(["director", "director_arbiter"], n.component_type) ? local.https_public.director :
-            iface.role == "MGMT" && n.component_type == "analytics" ? local.https_public.analytics :
             iface.role == "MGMT" && contains(["concerto", "concerto_arbiter"], n.component_type) ? local.https_public.concerto :
-            iface.role == "WAN1"
+            iface.role == "WAN1" && n.component_type != "service_vnf"
           )
           publish_mechanism = (
-            (iface.role == "MGMT" && contains(["director", "director_arbiter", "analytics", "concerto", "concerto_arbiter"], n.component_type) && (
-              (contains(["director", "director_arbiter"], n.component_type) && local.https_public.director) ||
-              (n.component_type == "analytics" && local.https_public.analytics) ||
-              (contains(["concerto", "concerto_arbiter"], n.component_type) && local.https_public.concerto)
-            )) || iface.role == "WAN1"
+            (iface.role == "MGMT" && contains(["director", "director_arbiter"], n.component_type) && local.https_public.director) ||
+            (iface.role == "MGMT" && contains(["concerto", "concerto_arbiter"], n.component_type) && local.https_public.concerto) ||
+            (iface.role == "WAN1" && n.component_type != "service_vnf")
           ) ? "direct_ip" : null
         }
       ]

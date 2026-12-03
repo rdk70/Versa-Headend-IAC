@@ -36,7 +36,7 @@ The §16 "blocking questions" of Rev 1 are now closed. Their resolutions:
 | **DR‑7** (B5) 🟢 | VOS interface layouts | Confirmed (see §12). Layout is selected by **app role**, not image: ordinary Controller & Service VNF use `vni-0/0`=CTRL, `vni-0/1`=WAN1; Hub Controller uses `vni-0/0`=WAN1. |
 | **DR‑8** (B6/FIPS) 🟢 | Bootstrap credential | **Username `admin` for all components.** Password default is **`versa123`** for Director/Analytics/VOS/VMS and Concerto **&lt; 13.1**. **Amendment:** Concerto **13.1+** ships default **`Versa@N3twork5sjc`**. Terraform does not inject or emit passwords; Ansible supplies them out‑of‑band and rotates immediately. See `docs/security/bootstrap-credentials.md`. (Amended by DR‑17 for Concerto 13.1+.) |
 | **DR‑9** (B7/B8) 🟢 | Terraform/Ansible boundary + certs | HA/cluster formation, credential rotation, Secure‑Mode/FIPS enablement, and **all TLS certificates** → **Ansible**. Public‑endpoint publishing → Terraform. DNS → out of V1. |
-| **DR‑10** (B8) 🟢 | Public endpoints | **Direct public IP per node** on 443 for Director/Concerto/Analytics. **No** LB, health check, WAF, DDoS, or rate‑limiting in V1 (documented as future options). Manifest keeps `publish_mechanism`. |
+| **DR‑10** (B8) 🟢 | Public endpoints | **Direct public IP per node** on 443 for Director and Concerto. Analytics has no public address. **No** LB, health check, WAF, DDoS, or rate‑limiting in V1 (documented as future options). Manifest keeps `publish_mechanism`. |
 | **DR‑11** (B9) 🟢 | State | **Local state only** in V1; backend config kept local to the TF files. **No remote state backend.** (Overrides brief §29; remote state deferred to a future version.) |
 | **DR‑12** 🟢 | VOS release | Interface layouts are for **23.1** only. Release 22.1 is out of scope. |
 | **DR‑13** 🟢 | FIPS mechanism | **Explicit `fips_mode` flag** + name‑consistency validation (Director/Analytics/Concerto only). |
@@ -179,7 +179,7 @@ Unchanged: **all Versa example repos predate 23.1 and are reference‑only, neve
 
 ## 7. Security concerns (updated for ratified decisions)
 
-**SEC‑1 Public 443 surgically scoped ✅ guardrail.** Per‑node public IP on 443 only (Director/Concerto/Analytics); never implies open SSH, other mgmt ports, internal headend ports, WAN, or IPv6. Security report lists every public endpoint (port 443/TCP).
+**SEC‑1 Public 443 surgically scoped ✅ guardrail.** Per‑node public IP on 443 only (Director and Concerto). Analytics has no public address. Never implies open SSH, other mgmt ports, internal headend ports, or IPv6. Security report lists every public endpoint (port 443/TCP).
 
 **SEC‑2 SSH default‑closed & allowlisted ⚠ blocking.** Public SSH off by default; enabling requires explicit flag + admin CIDR(s) + rejection of `0.0.0.0/0` + prominent plan/report display. This matters **more** under DR‑8 (see SEC‑5).
 
@@ -290,7 +290,7 @@ Formats per platform; **all references user‑supplied (DR‑3)**; FIPS handling
 | | 3 | `vni-0/2` | 0/2 | **LAN1** | Required | Private | LAN 1 (required when `vni-0/1`=WAN2) |
 | **Service VNF** | 0 | `eth0` | — | MGMT | Required | Private | management |
 | | 1 | `vni-0/0` | 0/0 | **CTRL** | Required | Private | control to Director/Analytics/headend |
-| | 2 | `vni-0/1` | 0/1 | **WAN1** | Required | Public‑capable | WAN 1 |
+| | 2 | `vni-0/1` | 0/1 | **WAN1** | Required | Private | WAN 1 |
 
 **Hub Controller rule (confirmed):** `eth0`=MGMT always; `vni-0/0`=WAN1 always; `vni-0/1`=WAN2 **or** LAN1; `vni-0/2` present **only** when `vni-0/1`=WAN2; ≥1 LAN required; 1–2 WAN allowed.
 
@@ -301,7 +301,7 @@ Formats per platform; **all references user‑supplied (DR‑3)**; FIPS handling
 | **Director** | 0 | `eth0` | MGMT | 443 Public; SSH Private | GUI/REST 443; HA sync |
 | | 1 | `eth1` | CTRL | Private | southbound (2022, 8443, 9182/9183) |
 | | (2) | `eth2` | **DMZ** | 443 Public | **Optional** hardening for internet‑facing Director (D‑7); not default in V1 |
-| **Analytics** | 0 | `eth0` | MGMT | 443/8443 Public; SSH Private | REST 443; monitoring 8010/8020 |
+| **Analytics** | 0 | `eth0` | MGMT | Private; SSH Private | REST 443; monitoring 8010/8020 |
 | | 1 | `eth1` | CTRL/**REPL** | Private | intercluster DB/search + log ingest |
 | **Concerto** | 0 | nic1 | MGMT | 443 Public; SSH Private | portal 443 |
 | | 1 | nic2 | CTRL | Private | Swarm/overlay/Gluster/Kafka to Director/VMS |
@@ -339,7 +339,7 @@ Direction is relative to the **destination**. "Scope" = what §23 requires restr
 | internal/ADC | southbound | VMS | southbound | TCP | 1376,3101,3102 | MessageServer | Private | Req |
 | All nodes | mgmt | NTP/DNS/SMTP | as configured | UDP/TCP | 123,53,SMTP | time/name/mail | egress | Req/Opt |
 
-**Public endpoints the report must list:** Director :443, Concerto :443, Analytics :443/:8443, Controller WAN (:4790/UDP, :500/:4500, :8080). **SSH :22 never public by default.** VMS has no public NIC in the ratified layout (`docs/03-interface-layout.md`).
+**Public endpoints the report must list:** Director :443, Concerto :443, Controller and SASE Gateway WAN (:4790/UDP, :500/:4500, :8080). Analytics and Service VNF have no public address. **SSH :22 never public by default.** VMS has no public NIC in the ratified layout (`docs/03-interface-layout.md`).
 
 ---
 

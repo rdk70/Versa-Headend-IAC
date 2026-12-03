@@ -24,7 +24,7 @@ resource "oci_core_network_security_group" "component" {
 resource "oci_core_network_security_group_security_rule" "https_public" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["director", "director_arbiter", "analytics", "concerto", "concerto_arbiter"], t)
+    if contains(["director", "director_arbiter", "concerto", "concerto_arbiter"], t)
   }
 
   network_security_group_id = oci_core_network_security_group.component[each.key].id

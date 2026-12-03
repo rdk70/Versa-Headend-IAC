@@ -34,7 +34,7 @@ account (`admin` / out-of-band password for Ansible).
 
 ## Security / DCI
 
-NSGs per component type (HTTPS 443 public on Director/Analytics/Concerto; Ansible
+NSGs per component type (HTTPS 443 public on Director/Concerto; Ansible
 SSH from runner CIDRs; headend VNet mesh; Controller WAN UDP). ExpressRoute must
 pre-exist if used later (`capabilities.intersite.must_preexist`).
 
