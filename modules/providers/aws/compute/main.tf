@@ -179,13 +179,11 @@ resource "aws_instance" "node" {
 }
 
 # Deployments created before launch templates tracked hot-attached ENIs here.
-# Forget them without detaching; the ENIs stay attached to their instances.
+# A removed block forgets them without detaching, so the ENIs stay attached.
+# OpenTofu 1.8 (the CI pin) rejects a lifecycle block inside removed; the
+# default is already to forget rather than destroy.
 removed {
   from = aws_network_interface_attachment.extra
-
-  lifecycle {
-    destroy = false
-  }
 }
 
 resource "aws_eip_association" "mgmt" {
