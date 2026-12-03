@@ -179,7 +179,7 @@ Unchanged: **all Versa example repos predate 23.1 and are reference‑only, neve
 
 ## 7. Security concerns (updated for ratified decisions)
 
-**SEC‑1 Public 443 surgically scoped ✅ guardrail.** Per‑node public IP on 443 only (Director and Concerto). Analytics has no public address. Never implies open SSH, other mgmt ports, internal headend ports, or IPv6. Security report lists every public endpoint (port 443/TCP).
+**SEC‑1 Public endpoints surgically scoped ✅ guardrail.** Per‑node public IP on 443 only for Director and Concerto. Analytics has no public address. Controller and SASE Gateway WAN addresses accept UDP 4790, UDP 500, and UDP 4500 from the internet. Never implies open SSH, other mgmt ports, internal headend ports, or IPv6. Security report lists every public endpoint.
 
 **SEC‑2 SSH default‑closed & allowlisted ⚠ blocking.** Public SSH off by default; enabling requires explicit flag + admin CIDR(s) + rejection of `0.0.0.0/0` + prominent plan/report display. This matters **more** under DR‑8 (see SEC‑5).
 
@@ -193,7 +193,7 @@ Unchanged: **all Versa example repos predate 23.1 and are reference‑only, neve
 
 **SEC‑7 Local state must be protected ⚠ (revised per DR‑11).** V1 uses **local state**; it can contain IPs/IDs/provider values. Mandate: `.gitignore` the state and any plan files; restrict file permissions; never commit; treat plan files as sensitive. No locking exists, so serialize runs. (Remote/encrypted/locked state is a future‑version enhancement.)
 
-**SEC‑8 Public IP ≠ open SSH ⚠.** Directors/Concerto have public IPs for 443 (not 22); Controllers have public WAN IPs for IKE/ESP/VXLAN (not mgmt).
+**SEC‑8 Public IP ≠ open SSH ⚠.** Directors and Concerto have public IPs for 443 (not 22). Controllers and SASE Gateways have public WAN IPs for UDP 4790, UDP 500, and UDP 4500 (not mgmt, not SSH).
 
 **SEC‑9 Disconnected/air‑gapped provenance ⚠.** Image checksum/provenance validated in the **sibling image‑prep workflow** (§27), not inside `apply`; Terraform consumes verified references (DR‑3 checksums).
 
@@ -333,6 +333,7 @@ Direction is relative to the **destination**. "Scope" = what §23 requires restr
 | VOS/collectors | eth1 | Analytics | eth1 | TCP/ICMP | user‑config + health | log ingest | Private | Req |
 | Director | eth1 | Controller | eth0 / `vni-0/0` CTRL | TCP | 2022,8443 | NETCONF/REST | Private | Req |
 | Branch/other VOS | WAN | Controller | `vni-0/1` WAN1 | UDP/IP50/UDP | **4790**, ESP, **500/4500** | SD‑WAN ctrl/data | **Public (WAN)** | Req |
+| Branch/other VOS | WAN | SASE Gateway | `vni-0/0` WAN1 | UDP | **4790**, **500/4500** | SD‑WAN ctrl/data | **Public (WAN)** | Req |
 | Branch/CPE | WAN | Controller | `vni-0/1` WAN1 | TCP | 8080 | cert/ZTP | Public (WAN) | Req |
 | Director & Concerto | mgmt | VMS control | mgmt | TCP | **8091** | VMS mgmt | Private | Req |
 | VMS peer | mgmt/inter | VMS peer | mgmt/inter | TCP | 6443,2379‑2380,10250,10256,10257,10259,30000‑32767 | K8s | **Private (cluster)** | Req |

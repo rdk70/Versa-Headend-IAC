@@ -215,7 +215,7 @@ Director has no third (DMZ) NIC. VMS has no third NIC. Service VNF has no LAN.
 
 All TCP between component security groups inside the VPC. All egress. TCP 443 from the internet to Director, Director arbiter, Concerto, and Concerto arbiter. TCP 22 from `ansible_runner_cidrs` to Directors only.
 
-UDP 4790, UDP 500, and UDP 4500 from the internet are open on the **Controller** security group only. They are not open on the Service VNF or SASE Gateway security groups. The SASE Gateway has a public WAN address. The Service VNF does not. If branch traffic must hit the SASE Gateway on those ports, that change belongs in this repo, not in a playbook.
+UDP 4790, UDP 500, and UDP 4500 from the internet are open on the Controller and SASE Gateway security groups. The Service VNF has no public address and no such rules.
 
 ## Fields that matter on each manifest node
 

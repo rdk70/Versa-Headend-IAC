@@ -84,7 +84,7 @@ resource "google_compute_firewall" "headend_mesh" {
 resource "google_compute_firewall" "controller_wan" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["controller", "hub_controller"], t)
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
   }
 
   name    = "${var.deployment_name}-fw-wan-${each.key}"

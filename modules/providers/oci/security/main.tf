@@ -102,7 +102,7 @@ resource "oci_core_network_security_group_security_rule" "headend_mesh" {
 resource "oci_core_network_security_group_security_rule" "controller_wan_udp" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["controller", "hub_controller"], t)
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
   }
 
   network_security_group_id = oci_core_network_security_group.component[each.key].id
@@ -116,6 +116,48 @@ resource "oci_core_network_security_group_security_rule" "controller_wan_udp" {
     destination_port_range {
       min = 4790
       max = 4790
+    }
+  }
+}
+
+resource "oci_core_network_security_group_security_rule" "controller_ike" {
+  for_each = {
+    for t in local.component_types : t => t
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
+  }
+
+  network_security_group_id = oci_core_network_security_group.component[each.key].id
+  direction                 = "INGRESS"
+  protocol                  = "17"
+  source                    = "0.0.0.0/0"
+  source_type               = "CIDR_BLOCK"
+  description               = "IKE"
+
+  udp_options {
+    destination_port_range {
+      min = 500
+      max = 500
+    }
+  }
+}
+
+resource "oci_core_network_security_group_security_rule" "controller_natt" {
+  for_each = {
+    for t in local.component_types : t => t
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
+  }
+
+  network_security_group_id = oci_core_network_security_group.component[each.key].id
+  direction                 = "INGRESS"
+  protocol                  = "17"
+  source                    = "0.0.0.0/0"
+  source_type               = "CIDR_BLOCK"
+  description               = "NAT-T"
+
+  udp_options {
+    destination_port_range {
+      min = 4500
+      max = 4500
     }
   }
 }

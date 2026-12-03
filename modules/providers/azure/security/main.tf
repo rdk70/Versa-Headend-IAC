@@ -98,7 +98,7 @@ resource "azurerm_network_security_rule" "headend_mesh" {
 resource "azurerm_network_security_rule" "controller_wan_udp" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["controller", "hub_controller"], t)
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
   }
 
   name                        = "vxlan-wan"
@@ -117,7 +117,7 @@ resource "azurerm_network_security_rule" "controller_wan_udp" {
 resource "azurerm_network_security_rule" "controller_ike" {
   for_each = {
     for t in local.component_types : t => t
-    if contains(["controller", "hub_controller"], t)
+    if contains(["controller", "hub_controller", "sase_gateway"], t)
   }
 
   name                        = "ike"
