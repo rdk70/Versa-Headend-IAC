@@ -43,7 +43,8 @@ locals {
         interfaces       = n.interfaces
         dependency_order = n.dependency_order
       },
-      try(n.personality, null) != null ? { personality = n.personality } : {}
+      try(n.personality, null) != null ? { personality = n.personality } : {},
+      try(n.vms_personality, null) != null ? { vms_personality = n.vms_personality } : {}
     )
   ]
 }

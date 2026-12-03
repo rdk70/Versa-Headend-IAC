@@ -6,7 +6,15 @@ variable "admin_boundary_ref" { type = string }
 variable "release_family" { type = string }
 variable "fips_mode" { type = bool }
 variable "site_mapping" { type = map(any) }
-variable "networks" { type = map(any) }
+variable "networks" {
+  type = map(object({
+    ownership    = string
+    cidr         = optional(string)
+    existing_ref = optional(string)
+    public       = optional(bool)
+    gateway      = optional(string)
+  }))
+}
 variable "images" { type = map(any) }
 variable "public_exposure" { type = any }
 variable "ansible_runner_cidrs" { type = list(string) }
@@ -206,8 +214,14 @@ locals {
       ownership    = try(var.networks["${pn.role}@${pn.site}"].ownership, "create")
       cidr         = try(var.networks["${pn.role}@${pn.site}"].cidr, null)
       existing_ref = try(var.networks["${pn.role}@${pn.site}"].existing_ref, null)
-      public       = try(var.networks["${pn.role}@${pn.site}"].public, try(pn.public, false))
-      gateway      = try(var.networks["${pn.role}@${pn.site}"].cidr, null) != null ? cidrhost(var.networks["${pn.role}@${pn.site}"].cidr, 1) : null
+      # Input public wins when set. An omitted flag falls through to the profile.
+      # coalesce drops null; a bare try() would keep null and skip the profile.
+      public = coalesce(
+        try(var.networks["${pn.role}@${pn.site}"].public, null),
+        try(pn.public, null),
+        false,
+      )
+      gateway = try(var.networks["${pn.role}@${pn.site}"].cidr, null) != null ? cidrhost(var.networks["${pn.role}@${pn.site}"].cidr, 1) : null
     }
   ]
 

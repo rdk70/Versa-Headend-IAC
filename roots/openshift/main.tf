@@ -50,7 +50,13 @@ variable "fips_mode" {
 }
 variable "site_mapping" { type = map(any) }
 variable "networks" {
-  type    = map(any)
+  type = map(object({
+    ownership    = string
+    cidr         = optional(string)
+    existing_ref = optional(string)
+    public       = optional(bool)
+    gateway      = optional(string)
+  }))
   default = {}
 }
 variable "images" {
