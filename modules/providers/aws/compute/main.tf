@@ -77,8 +77,12 @@ data "aws_ami" "node" {
 resource "aws_network_interface" "primary" {
   for_each = local.nodes_by_id
 
-  subnet_id   = var.subnet_ids[local.primary_iface[each.key].network]
-  private_ips = [local.primary_iface[each.key].static_ip]
+  subnet_id = var.subnet_ids[local.primary_iface[each.key].network]
+  # First address stays the primary. Later addresses are secondary.
+  private_ips = concat(
+    [local.primary_iface[each.key].static_ip],
+    [for s in try(local.primary_iface[each.key].secondary_ips, []) : s.ip]
+  )
   security_groups = concat(
     [var.security_group_ids[each.value.component_type]],
     contains(local.icmp_internal_roles, local.primary_iface[each.key].role) ? [var.icmp_internal_security_group_id] : []
@@ -95,8 +99,12 @@ resource "aws_network_interface" "primary" {
 resource "aws_network_interface" "extra" {
   for_each = local.extra_ifaces
 
-  subnet_id   = var.subnet_ids[each.value.iface.network]
-  private_ips = [each.value.iface.static_ip]
+  subnet_id = var.subnet_ids[each.value.iface.network]
+  # First address stays the primary. Later addresses are secondary.
+  private_ips = concat(
+    [each.value.iface.static_ip],
+    [for s in try(each.value.iface.secondary_ips, []) : s.ip]
+  )
   security_groups = concat(
     [var.security_group_ids[local.nodes_by_id[each.value.node_id].component_type]],
     contains(local.icmp_internal_roles, each.value.iface.role) ? [var.icmp_internal_security_group_id] : []
@@ -164,7 +172,9 @@ resource "aws_instance" "node" {
   # before launch templates (attachment-based ENIs) from being replaced.
   lifecycle {
     prevent_destroy = false
-    ignore_changes  = [user_data, user_data_base64, launch_template]
+    # tags: account automation adds CreatedBy/Owner/duration/sourceIP after
+    # create. Ignoring them keeps a later plan from stripping those keys.
+    ignore_changes = [user_data, user_data_base64, launch_template, root_block_device[0].tags, tags, tags_all]
   }
 }
 
@@ -224,6 +234,7 @@ locals {
             contains(keys(var.controller_wan_public_ips), "${id}|${iface.pos}") ? var.controller_wan_public_ips["${id}|${iface.pos}"] :
             null
           )
+          secondary_ips = try(iface.secondary_ips, [])
         }
       ]
       security_control_ids = [var.security_group_ids[n.component_type]]

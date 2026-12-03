@@ -132,6 +132,23 @@
                 },
                 "network_id": {
                   "type": "string"
+                },
+                "secondary_ips": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["ip", "purpose"],
+                    "properties": {
+                      "ip": {
+                        "type": "string",
+                        "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+                      },
+                      "purpose": {
+                        "enum": ["vms_elastic", "vms_ingress"]
+                      }
+                    }
+                  }
                 }
               }
             }

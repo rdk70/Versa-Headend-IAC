@@ -433,4 +433,12 @@ All five previously‑open minor items are now resolved (DR‑12…DR‑16):
 | State (local) / secret / lifecycle guidance | `docs/lifecycle.md`, `docs/08-implementation-status.md` |
 | Provider‑add / contributor / operator docs | Phase 6+ — `docs/adding-a-provider.md`, `docs/operators/*` |
 
+## Proposed decisions (pending ratification)
+
+These are not in effect as ratified decisions. DR‑18 remains the pending Director/Analytics sizing proposal and is not reused here.
+
+### DR‑19 (PROPOSED — not yet ratified)
+
+**VMS elastic address on a cloud.** A VPC does not forward VRRP or gratuitous ARP, so an address that VMS only claims inside the guest never receives traffic. Reserve one address with `cidrhost` on the control node's CTRL subnet (`host_index` `-2` is the second address from the top; `10.21.1.254` on `10.21.1.0/24`) and attach it as a secondary private IP on that NIC. Emit it as `interfaces[].secondary_ips` with purpose `vms_elastic`. With one VMS control node the address does not fail over. No load balancer, no runtime API that moves the address, and no keepalived. `vms_ingress` is a reserved purpose and is not assigned until Versa says which node answers it. On a real L2 network the same address is reserved and emitted; VRRP can still run there because the cloud attachment is not required.
+
 *End of Revision 2 requirements body. Implementation progress: `docs/08-implementation-status.md`. Terraform/OpenTofu code lives in this repository per later phases.*

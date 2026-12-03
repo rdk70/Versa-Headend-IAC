@@ -10,7 +10,7 @@ After a successful apply, the repo root contains `out/<deployment_name>/`:
 
 | File | What it is |
 |---|---|
-| `manifest.json` | The contract. `schema_version` **1.1**. JSON Schema `schemas/manifest.schema.json` in this repo (Draft 2020-12). Do not validate it with the schema from Git tag `v1.0.0`: that schema has no `networks`, no `sase_gateway`, and no `vms_personality`. |
+| `manifest.json` | The contract. `schema_version` **1.2**. JSON Schema `schemas/manifest.schema.json` in this repo (Draft 2020-12). Do not validate it with the schema from Git tag `v1.0.0`: that schema has no `networks`, no `sase_gateway`, no `vms_personality`, and no `secondary_ips`. |
 | `manifest.yaml` | The same object as YAML. |
 | `inventory.ini` | Ansible inventory generated from the manifest. `ansible_user=admin`. |
 | `report.md` | Human review. No secrets. |
@@ -30,7 +30,7 @@ Configure the whole footprint. Terraform will not do any of this.
 - Analytics cluster: one node with personality `analytics`, one with personality `search`.
 - Controller pair. Both nodes use the same VOS image. They are an active/active pair. Application pairing is yours.
 - Service VNF pair. Same VOS image as the Controllers. No LAN interface.
-- VMS 5.3: one control node and two workers. Bring up Kubernetes. Three nodes is the HA minimum.
+- VMS 5.3: one control node and two workers. Bring up Kubernetes. Three nodes is the HA minimum. The VMS elastic IP is `interfaces[].secondary_ips` where `purpose` is `vms_elastic`, on `vms-control-pri-1` `eth1` (CTRL), `10.21.1.254` in hq-ha-lab. It is attached as a secondary private IP on that ENI. It cannot change after VMS is configured. VRRP will not move it on a cloud. Do not configure VRRP, keepalived, or a cloud API to move it.
 - One SASE Gateway. It is a single node. It has no primary or secondary.
 - Addresses on every interface except the one the guest already learned from the hypervisor. See "Interfaces inside the guest".
 - TLS certificates for every public HTTPS endpoint.
@@ -149,6 +149,8 @@ There is no secondary or arbiter inventory group. Use `cluster_role`.
 
 VPC CIDR is `10.21.0.0/16`.
 
+The VMS elastic IP is `interfaces[].secondary_ips` where `purpose` is `vms_elastic`, on `vms-control-pri-1` `eth1` (CTRL), `10.21.1.254` in hq-ha-lab. It is attached as a secondary private IP on that ENI. It cannot change after VMS is configured. VRRP will not move it on a cloud.
+
 Private addresses are assigned by rule, not by a table in the profile. On each subnet the hosts start at `.11`. Order is component, then rank, then node id:
 
 1. Director (`pri`, then `sec`, then `arb`)
@@ -221,7 +223,7 @@ UDP 4790, UDP 500, and UDP 4500 from the internet are open on the **Controller**
 - `component_type`, `component_role`, `cluster`, `arbiter`
 - `analytics_personality`, `vms_personality`
 - `mgmt_address`
-- `interfaces[]`: `name`, `role`, `private_ip`, `public_ip`
+- `interfaces[]`: `name`, `role`, `private_ip`, `public_ip`, `secondary_ips`
 - `image.version`, `image.identifier`, `image.fips`
 - `ansible_groups`, `ansible_host_vars`
 

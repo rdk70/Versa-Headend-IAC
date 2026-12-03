@@ -96,6 +96,17 @@ resource "azurerm_network_interface" "primary" {
     public_ip_address_id          = try(var.public_ip_ids[each.key], null)
     primary                       = true
   }
+
+  dynamic "ip_configuration" {
+    for_each = { for s in try(local.primary_iface[each.key].secondary_ips, []) : s.purpose => s }
+    content {
+      name                          = "ipconfig-${ip_configuration.key}"
+      subnet_id                     = var.subnet_ids[local.primary_iface[each.key].network]
+      private_ip_address_allocation = "Static"
+      private_ip_address            = ip_configuration.value.ip
+      primary                       = false
+    }
+  }
 }
 
 resource "azurerm_network_interface_security_group_association" "primary" {
@@ -119,6 +130,17 @@ resource "azurerm_network_interface" "extra" {
     private_ip_address_allocation = "Static"
     private_ip_address            = each.value.iface.static_ip
     primary                       = true
+  }
+
+  dynamic "ip_configuration" {
+    for_each = { for s in try(each.value.iface.secondary_ips, []) : s.purpose => s }
+    content {
+      name                          = "ipconfig-${each.value.iface.pos}-${ip_configuration.key}"
+      subnet_id                     = var.subnet_ids[each.value.iface.network]
+      private_ip_address_allocation = "Static"
+      private_ip_address            = ip_configuration.value.ip
+      primary                       = false
+    }
   }
 }
 
@@ -198,6 +220,7 @@ locals {
               ? var.public_ips[id]
               : null
             )
+            secondary_ips = try(iface.secondary_ips, [])
           }
         )
       ]

@@ -156,6 +156,8 @@ locals {
           ? i + 1
           : 1
         )
+        # One reservation per component entry, on its first node.
+        reserved_addresses = i == 0 ? try(c.reserved_addresses, []) : []
         short = (
           c.component_type == "director" || c.component_type == "director_arbiter" ? "dir" :
           c.component_type == "analytics" ? "ana" :
@@ -342,6 +344,13 @@ locals {
               address_mode = "static"
               static_ip    = local.assigned_ips["${id}|${iface.pos}"]
               public       = iface.public
+              secondary_ips = [
+                for r in try(n.reserved_addresses, []) : {
+                  ip      = cidrhost(local.network_by_key["${r.role}@${n.site}"].cidr, r.host_index)
+                  purpose = r.purpose
+                }
+                if r.role == iface.role && try(local.network_by_key["${r.role}@${n.site}"].cidr, null) != null
+              ]
             },
             iface.publish_mechanism != null ? { publish_mechanism = iface.publish_mechanism } : {}
           )

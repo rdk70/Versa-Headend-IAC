@@ -193,6 +193,94 @@ locals {
     if try(n.ownership, "") == "use_existing" && try(n.existing_ref, null) == null
   ]
 
+  # Roles each component places on a subnet. Used only to know which .11+
+  # addresses a reserved address must not reuse.
+  reserved_role_layout = {
+    director         = ["MGMT", "CTRL"]
+    director_arbiter = ["MGMT", "CTRL"]
+    concerto         = ["MGMT", "CTRL"]
+    concerto_arbiter = ["MGMT", "CTRL"]
+    analytics        = ["MGMT", "CTRL"]
+    controller       = ["MGMT", "CTRL", "WAN1"]
+    service_vnf      = ["MGMT", "CTRL", "WAN1"]
+    sase_gateway     = ["MGMT", "WAN1", "LAN1"]
+    vms              = ["MGMT", "CTRL"]
+  }
+
+  nic_role_keys = flatten([
+    for c in local.expanded : [
+      for role in(
+        c.component_type == "hub_controller" && try(c.hub_interface_layout, "three_if") == "four_if"
+        ? ["MGMT", "WAN1", "WAN2", "LAN1"]
+        : c.component_type == "hub_controller"
+        ? ["MGMT", "WAN1", "LAN1"]
+        : lookup(local.reserved_role_layout, c.component_type, [])
+      ) : "${role}@${c.site}"
+    ]
+  ])
+
+  nic_counts = {
+    for key in distinct(local.nic_role_keys) :
+    key => length([for item in local.nic_role_keys : item if item == key])
+  }
+
+  # First node of a component entry carries that entry's reserved addresses.
+  reserved_requests = flatten([
+    for c in var.profile.components : [
+      for r in try(c.reserved_addresses, []) : {
+        label      = "${c.component_type} ${r.purpose} on ${r.role}@${c.site}"
+        purpose    = r.purpose
+        role       = r.role
+        site       = c.site
+        host_index = r.host_index
+        net_key    = "${r.role}@${c.site}"
+        cidr       = try(var.networks["${r.role}@${c.site}"].cidr, null)
+      }
+    ] if try(c.count, 0) > 0
+  ])
+
+  reserved_evaluated = [
+    for r in local.reserved_requests : merge(r, (
+      r.cidr == null ? { size = null, norm = null, ip = null } : {
+        size                  = tonumber(format("%.0f", pow(2, 32 - tonumber(split("/", r.cidr)[1]))))
+        norm = (
+          r.host_index < 0
+          ? tonumber(format("%.0f", pow(2, 32 - tonumber(split("/", r.cidr)[1])))) + r.host_index
+          : r.host_index
+        )
+        ip = (
+          (
+            r.host_index < 0
+            ? tonumber(format("%.0f", pow(2, 32 - tonumber(split("/", r.cidr)[1])))) + r.host_index
+            : r.host_index
+          ) >= 0
+          && (
+            r.host_index < 0
+            ? tonumber(format("%.0f", pow(2, 32 - tonumber(split("/", r.cidr)[1])))) + r.host_index
+            : r.host_index
+          ) < tonumber(format("%.0f", pow(2, 32 - tonumber(split("/", r.cidr)[1]))))
+        ) ? cidrhost(r.cidr, r.host_index) : null
+      }
+    ))
+  ]
+
+  reserved_address_errors = flatten([
+    for r in local.reserved_evaluated : concat(
+      r.cidr == null ? ["${r.label}: ${r.net_key} has no CIDR, so the reserved address cannot be placed"] : [],
+      r.cidr != null && r.ip == null ? ["${r.label}: host_index ${r.host_index} is outside ${r.cidr}"] : [],
+      r.ip != null && (r.norm < 4 || r.norm == r.size - 1) ? ["${r.label}: ${r.ip} is a cloud-reserved address in ${r.cidr} (first four or last)"] : [],
+      r.ip != null && contains([
+        for i in range(lookup(local.nic_counts, r.net_key, 0)) : cidrhost(r.cidr, 11 + i)
+      ], r.ip) ? ["${r.label}: ${r.ip} collides with a node address in ${r.cidr}"] : [],
+    )
+  ])
+
+  reserved_ip_list = [for r in local.reserved_evaluated : r.ip if r.ip != null]
+  reserved_duplicate_errors = [
+    for ip in distinct(local.reserved_ip_list) : "reserved address ${ip} is used more than once"
+    if length([for x in local.reserved_ip_list : x if x == ip]) > 1
+  ]
+
   advisories = compact(concat(
     [
       for k, img in var.images :
@@ -204,14 +292,15 @@ locals {
 
 resource "terraform_data" "blocking_rules" {
   input = {
-    br01 = local.br01_ok
-    br02 = local.br02_ok
-    br03 = local.br03_per_site_ok && local.br03_sites_ok
-    br05 = length(local.fips_image_violations) == 0
-    br06 = length(local.missing_sites) == 0
-    br09 = local.br09_ok
-    br10 = local.image_formats_ok && local.provider_ok
-    br12 = local.br12_ok
+    br01     = local.br01_ok
+    br02     = local.br02_ok
+    br03     = local.br03_per_site_ok && local.br03_sites_ok
+    br05     = length(local.fips_image_violations) == 0
+    br06     = length(local.missing_sites) == 0
+    br09     = local.br09_ok
+    br10     = local.image_formats_ok && local.provider_ok
+    br12     = local.br12_ok
+    reserved = length(local.reserved_address_errors) == 0 && length(local.reserved_duplicate_errors) == 0
   }
 
   lifecycle {
@@ -274,6 +363,10 @@ resource "terraform_data" "blocking_rules" {
     precondition {
       condition     = length(var.ansible_runner_cidrs) > 0
       error_message = "ansible_runner_cidrs must be non-empty (Ansible access path)."
+    }
+    precondition {
+      condition     = length(local.reserved_address_errors) == 0 && length(local.reserved_duplicate_errors) == 0
+      error_message = "Reserved address: ${join("; ", concat(local.reserved_address_errors, local.reserved_duplicate_errors))}."
     }
   }
 }

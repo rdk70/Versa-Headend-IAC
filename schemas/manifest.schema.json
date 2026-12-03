@@ -14,7 +14,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "description": "1.1 adds networks[], and interfaces[].pos and interfaces[].mac_address. 1.0 manifests remain valid."
+      "description": "1.2 adds interfaces[].secondary_ips. 1.1 adds networks[], and interfaces[].pos and interfaces[].mac_address. 1.0 manifests remain valid."
     },
     "deployment": {
       "type": "object",
@@ -340,6 +340,23 @@
                 },
                 "network_id": {
                   "type": "string"
+                },
+                "secondary_ips": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["ip", "purpose"],
+                    "properties": {
+                      "ip": {
+                        "type": "string",
+                        "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$"
+                      },
+                      "purpose": {
+                        "enum": ["vms_elastic", "vms_ingress"]
+                      }
+                    }
+                  }
                 }
               }
             }

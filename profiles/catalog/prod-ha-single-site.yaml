@@ -105,6 +105,10 @@ components:
     cluster_id: vms-cluster-1
     cluster_role: member
     vms_personality: control
+    reserved_addresses:
+      - purpose: vms_elastic
+        role: CTRL
+        host_index: -2
     sizing_ref: 250-cpe
     storage_ref: 250-cpe
   - component_type: vms

@@ -79,7 +79,7 @@ locals {
   ]
 
   manifest = {
-    schema_version = "1.1"
+    schema_version = "1.2"
     deployment = {
       name               = var.resolved.deployment.name
       environment_type   = var.resolved.deployment.environment_type
@@ -121,14 +121,15 @@ locals {
         )
         interfaces = [
           for i in n.interfaces : {
-            pos         = i.pos
-            name        = i.name
-            role        = i.role
-            private_ip  = coalesce(try(local.prov_ifaces[n.id][i.name].private_ip, null), i.static_ip)
-            public_ip   = try(local.prov_ifaces[n.id][i.name].public_ip, null)
-            mac_address = try(local.prov_ifaces[n.id][i.name].mac_address, null)
-            nat         = try(local.prov_ifaces[n.id][i.name].nat, null)
-            network_id  = try(local.prov_ifaces[n.id][i.name].network_id, "pending")
+            pos           = i.pos
+            name          = i.name
+            role          = i.role
+            private_ip    = coalesce(try(local.prov_ifaces[n.id][i.name].private_ip, null), i.static_ip)
+            public_ip     = try(local.prov_ifaces[n.id][i.name].public_ip, null)
+            mac_address   = try(local.prov_ifaces[n.id][i.name].mac_address, null)
+            nat           = try(local.prov_ifaces[n.id][i.name].nat, null)
+            network_id    = try(local.prov_ifaces[n.id][i.name].network_id, "pending")
+            secondary_ips = try(local.prov_ifaces[n.id][i.name].secondary_ips, try(i.secondary_ips, []))
           }
         ]
         public_addresses = compact([
